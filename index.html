@@ -1,0 +1,3021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lotus Enterprise — Auto Parts Management System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg-primary: #0a0e1a;
+    --bg-secondary: #111827;
+    --bg-card: #161d2e;
+    --bg-hover: #1e2840;
+    --bg-input: #0d1220;
+    --border: #1e2d4a;
+    --border-light: #243354;
+    --accent: #e8b84b;
+    --accent-dim: #c9952e;
+    --accent-glow: rgba(232,184,75,0.12);
+    --accent2: #3b82f6;
+    --accent2-dim: #2563eb;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --info: #6366f1;
+    --text-primary: #f0f4ff;
+    --text-secondary: #8b9dc3;
+    --text-muted: #4a5a7a;
+    --sidebar-w: 240px;
+    --header-h: 60px;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --font: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --transition: 0.18s ease;
+  }
+  .light-mode {
+    --bg-primary: #f0f2f8;
+    --bg-secondary: #ffffff;
+    --bg-card: #ffffff;
+    --bg-hover: #f5f7ff;
+    --bg-input: #f8faff;
+    --border: #dde3f0;
+    --border-light: #c8d0e8;
+    --accent: #c9820a;
+    --accent-dim: #a86a06;
+    --accent-glow: rgba(201,130,10,0.08);
+    --text-primary: #0f1623;
+    --text-secondary: #4a5a7a;
+    --text-muted: #8b9dc3;
+    --shadow: 0 2px 16px rgba(0,0,0,0.08);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:var(--font); background:var(--bg-primary); color:var(--text-primary); min-height:100vh; overflow:hidden; font-size:14px; }
+
+  /* LAYOUT */
+  #app { display:flex; height:100vh; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width:var(--sidebar-w); background:var(--bg-secondary); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; flex-shrink:0; overflow:hidden; transition:width var(--transition);
+    position:relative; z-index:20;
+  }
+  #sidebar.collapsed { width:60px; }
+  .sidebar-logo {
+    height:var(--header-h); display:flex; align-items:center; gap:10px; padding:0 16px;
+    border-bottom:1px solid var(--border); flex-shrink:0;
+  }
+  .logo-icon {
+    width:34px; height:34px; background:linear-gradient(135deg,var(--accent),var(--accent-dim));
+    border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-size:16px; flex-shrink:0; font-weight:800; color:#0a0e1a;
+  }
+  .logo-text { font-size:15px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; }
+  .logo-sub { font-size:9px; color:var(--text-muted); font-weight:500; letter-spacing:1px; text-transform:uppercase; }
+  .sidebar-nav { flex:1; overflow-y:auto; padding:8px 0; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+  .nav-section { padding:16px 12px 4px; font-size:10px; font-weight:600; color:var(--text-muted); letter-spacing:1.2px; text-transform:uppercase; white-space:nowrap; overflow:hidden; }
+  .nav-item {
+    display:flex; align-items:center; gap:10px; padding:9px 14px; margin:1px 8px;
+    border-radius:var(--radius-sm); cursor:pointer; transition:all var(--transition);
+    color:var(--text-secondary); font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden;
+  }
+  .nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .nav-item.active { background:var(--accent-glow); color:var(--accent); }
+  .nav-item .ni { font-size:15px; flex-shrink:0; width:20px; text-align:center; }
+  .nav-badge { margin-left:auto; background:var(--danger); color:#fff; font-size:10px; padding:1px 6px; border-radius:20px; }
+  .sidebar-bottom { border-top:1px solid var(--border); padding:12px 8px; }
+
+  /* MAIN */
+  #main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+
+  /* HEADER */
+  #header {
+    height:var(--header-h); background:var(--bg-secondary); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:12px; padding:0 20px; flex-shrink:0;
+  }
+  .header-toggle { background:none; border:none; color:var(--text-secondary); cursor:pointer; font-size:18px; padding:6px; border-radius:6px; }
+  .header-toggle:hover { background:var(--bg-hover); color:var(--text-primary); }
+  #global-search {
+    flex:1; max-width:380px; background:var(--bg-input); border:1px solid var(--border);
+    border-radius:var(--radius-sm); padding:7px 14px 7px 36px; color:var(--text-primary);
+    font-size:13px; font-family:var(--font); outline:none; transition:border-color var(--transition);
+    position:relative;
+  }
+  #global-search:focus { border-color:var(--accent); }
+  .search-wrap { position:relative; }
+  .search-icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:14px; pointer-events:none; }
+  .search-results {
+    position:absolute; top:calc(100% + 4px); left:0; right:0; background:var(--bg-card);
+    border:1px solid var(--border); border-radius:var(--radius); z-index:100;
+    max-height:320px; overflow-y:auto; box-shadow:var(--shadow); display:none;
+  }
+  .search-results.show { display:block; }
+  .sr-item { padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--border); transition:background var(--transition); }
+  .sr-item:hover { background:var(--bg-hover); }
+  .sr-item-type { font-size:10px; color:var(--accent); text-transform:uppercase; letter-spacing:0.5px; }
+  .sr-item-name { font-size:13px; color:var(--text-primary); margin-top:1px; }
+  .header-spacer { flex:1; }
+  .header-actions { display:flex; align-items:center; gap:8px; }
+  .header-btn {
+    background:none; border:none; color:var(--text-secondary); cursor:pointer; font-size:16px;
+    padding:7px; border-radius:6px; transition:all var(--transition); position:relative;
+  }
+  .header-btn:hover { background:var(--bg-hover); color:var(--text-primary); }
+  .notif-badge { position:absolute; top:4px; right:4px; width:8px; height:8px; background:var(--danger); border-radius:50%; }
+  .user-pill {
+    display:flex; align-items:center; gap:8px; background:var(--bg-hover); border-radius:20px;
+    padding:4px 12px 4px 6px; cursor:pointer; transition:all var(--transition); border:1px solid var(--border);
+  }
+  .user-pill:hover { border-color:var(--accent); }
+  .user-avatar { width:28px; height:28px; background:linear-gradient(135deg,var(--accent),var(--accent-dim)); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#0a0e1a; }
+  .user-name { font-size:12px; font-weight:600; color:var(--text-primary); }
+  .user-role { font-size:10px; color:var(--text-muted); }
+
+  /* CONTENT */
+  #content { flex:1; overflow-y:auto; padding:24px; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+
+  /* PAGES */
+  .page { display:none; }
+  .page.active { display:block; }
+  .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+  .page-title { font-size:22px; font-weight:700; color:var(--text-primary); }
+  .page-sub { font-size:13px; color:var(--text-muted); margin-top:2px; }
+  .page-actions { display:flex; gap:10px; flex-wrap:wrap; }
+
+  /* BUTTONS */
+  .btn {
+    display:inline-flex; align-items:center; gap:6px; padding:8px 16px;
+    border-radius:var(--radius-sm); border:none; cursor:pointer; font-size:13px;
+    font-weight:600; font-family:var(--font); transition:all var(--transition); white-space:nowrap;
+  }
+  .btn-primary { background:var(--accent); color:#0a0e1a; }
+  .btn-primary:hover { background:var(--accent-dim); transform:translateY(-1px); }
+  .btn-secondary { background:var(--bg-hover); color:var(--text-primary); border:1px solid var(--border); }
+  .btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-danger { background:rgba(239,68,68,0.15); color:var(--danger); border:1px solid rgba(239,68,68,0.3); }
+  .btn-danger:hover { background:rgba(239,68,68,0.25); }
+  .btn-success { background:rgba(16,185,129,0.15); color:var(--success); border:1px solid rgba(16,185,129,0.3); }
+  .btn-success:hover { background:rgba(16,185,129,0.25); }
+  .btn-sm { padding:5px 12px; font-size:12px; }
+  .btn-xs { padding:3px 8px; font-size:11px; }
+  .btn-icon { padding:7px; }
+
+  /* CARDS */
+  .card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); }
+  .card-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .card-title { font-size:14px; font-weight:600; color:var(--text-primary); }
+  .card-body { padding:20px; }
+
+  /* STAT CARDS */
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+  .stat-card {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:18px 20px; transition:all var(--transition); cursor:default;
+    position:relative; overflow:hidden;
+  }
+  .stat-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,var(--c1,var(--accent)),var(--c2,var(--accent-dim)));
+  }
+  .stat-card:hover { border-color:var(--border-light); transform:translateY(-2px); box-shadow:var(--shadow); }
+  .stat-label { font-size:11px; color:var(--text-muted); font-weight:600; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:10px; }
+  .stat-value { font-size:26px; font-weight:800; color:var(--text-primary); font-variant-numeric:tabular-nums; }
+  .stat-change { font-size:12px; margin-top:6px; display:flex; align-items:center; gap:4px; }
+  .stat-icon { position:absolute; right:16px; top:16px; font-size:28px; opacity:0.12; }
+
+  /* TABLES */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  thead th {
+    padding:10px 14px; text-align:left; font-size:11px; font-weight:600;
+    color:var(--text-muted); letter-spacing:0.5px; text-transform:uppercase;
+    background:var(--bg-input); border-bottom:1px solid var(--border); white-space:nowrap;
+  }
+  tbody tr { border-bottom:1px solid var(--border); transition:background var(--transition); }
+  tbody tr:hover { background:var(--bg-hover); }
+  tbody td { padding:11px 14px; font-size:13px; color:var(--text-primary); }
+  tbody td.mono { font-family:var(--mono); font-size:12px; }
+
+  /* BADGES */
+  .badge {
+    display:inline-flex; align-items:center; gap:3px; padding:2px 8px;
+    border-radius:20px; font-size:11px; font-weight:600; white-space:nowrap;
+  }
+  .badge-success { background:rgba(16,185,129,0.15); color:var(--success); }
+  .badge-danger { background:rgba(239,68,68,0.15); color:var(--danger); }
+  .badge-warning { background:rgba(245,158,11,0.15); color:var(--warning); }
+  .badge-info { background:rgba(99,102,241,0.15); color:var(--info); }
+  .badge-accent { background:var(--accent-glow); color:var(--accent); }
+  .badge-muted { background:var(--bg-hover); color:var(--text-muted); }
+
+  /* FORMS */
+  .form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+  .form-group { display:flex; flex-direction:column; gap:5px; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:12px; font-weight:600; color:var(--text-secondary); }
+  input, select, textarea {
+    background:var(--bg-input); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:8px 12px; color:var(--text-primary); font-size:13px; font-family:var(--font);
+    outline:none; transition:border-color var(--transition); width:100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color:var(--accent); }
+  select option { background:var(--bg-card); }
+  textarea { resize:vertical; min-height:80px; }
+  .form-hint { font-size:11px; color:var(--text-muted); }
+
+  /* MODAL */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000;
+    display:none; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(4px);
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--bg-card); border:1px solid var(--border-light); border-radius:14px;
+    width:100%; max-width:700px; max-height:90vh; overflow-y:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,0.6); animation:modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from{opacity:0;transform:scale(0.96) translateY(10px)} to{opacity:1;transform:scale(1) translateY(0)} }
+  .modal-lg { max-width:900px; }
+  .modal-xl { max-width:1100px; }
+  .modal-header { padding:20px 24px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .modal-title { font-size:17px; font-weight:700; }
+  .modal-close { background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:20px; padding:4px; border-radius:4px; transition:color var(--transition); }
+  .modal-close:hover { color:var(--text-primary); }
+  .modal-body { padding:24px; }
+  .modal-footer { padding:16px 24px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+
+  /* TABS */
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--border); margin-bottom:20px; overflow-x:auto; }
+  .tab { padding:9px 16px; cursor:pointer; font-size:13px; font-weight:500; color:var(--text-muted); border-bottom:2px solid transparent; transition:all var(--transition); white-space:nowrap; }
+  .tab:hover { color:var(--text-primary); }
+  .tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+
+  /* NOTIFICATIONS */
+  #notif-container { position:fixed; top:70px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+  .notif {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:12px 16px; min-width:280px; max-width:360px; box-shadow:var(--shadow);
+    display:flex; align-items:flex-start; gap:10px; pointer-events:all;
+    animation:slideIn 0.3s ease; font-size:13px;
+  }
+  .notif.fade-out { animation:slideOut 0.3s ease forwards; }
+  @keyframes slideIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes slideOut { to{opacity:0;transform:translateX(20px)} }
+  .notif-icon { font-size:16px; flex-shrink:0; }
+  .notif-msg { flex:1; color:var(--text-primary); }
+  .notif-success { border-left:3px solid var(--success); }
+  .notif-error { border-left:3px solid var(--danger); }
+  .notif-warn { border-left:3px solid var(--warning); }
+  .notif-info { border-left:3px solid var(--info); }
+
+  /* CHARTS */
+  .chart-container { position:relative; width:100%; }
+  canvas { max-width:100%; }
+
+  /* MISC */
+  .divider { height:1px; background:var(--border); margin:16px 0; }
+  .text-accent { color:var(--accent); }
+  .text-success { color:var(--success); }
+  .text-danger { color:var(--danger); }
+  .text-warning { color:var(--warning); }
+  .text-muted { color:var(--text-muted); }
+  .text-right { text-align:right; }
+  .fw-bold { font-weight:700; }
+  .mt-16 { margin-top:16px; }
+  .mt-24 { margin-top:24px; }
+  .mb-16 { margin-bottom:16px; }
+  .gap-12 { gap:12px; }
+  .flex { display:flex; }
+  .flex-center { display:flex; align-items:center; }
+  .flex-between { display:flex; align-items:center; justify-content:space-between; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+  .w-full { width:100%; }
+  .empty-state { text-align:center; padding:60px 20px; color:var(--text-muted); }
+  .empty-state .ei { font-size:48px; margin-bottom:12px; opacity:0.4; }
+  .empty-state p { font-size:14px; }
+
+  /* Progress bar */
+  .progress-bar { height:6px; background:var(--bg-input); border-radius:3px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:3px; transition:width 0.6s ease; }
+
+  /* LOGIN */
+  #login-screen {
+    position:fixed; inset:0; background:var(--bg-primary); z-index:9000;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .login-card {
+    background:var(--bg-card); border:1px solid var(--border-light); border-radius:16px;
+    padding:48px 40px; width:100%; max-width:420px; box-shadow:0 24px 80px rgba(0,0,0,0.5);
+  }
+  .login-logo { text-align:center; margin-bottom:32px; }
+  .login-logo-icon { width:60px; height:60px; background:linear-gradient(135deg,var(--accent),var(--accent-dim)); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#0a0e1a; margin:0 auto 12px; }
+  .login-title { font-size:24px; font-weight:800; }
+  .login-sub { font-size:13px; color:var(--text-muted); margin-top:4px; }
+  .login-error { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--danger); padding:10px 14px; border-radius:var(--radius-sm); font-size:13px; margin-bottom:14px; display:none; }
+
+  /* DETAIL PANELS */
+  .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .detail-item { }
+  .detail-label { font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:3px; }
+  .detail-value { font-size:13px; color:var(--text-primary); font-weight:500; }
+
+  /* AUDIT LOG colors */
+  .audit-add { color:var(--success); }
+  .audit-edit { color:var(--accent); }
+  .audit-delete { color:var(--danger); }
+  .audit-login { color:var(--info); }
+
+  /* PRICE TABLE */
+  .price-table { width:100%; }
+  .price-row { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-radius:var(--radius-sm); margin-bottom:4px; background:var(--bg-input); }
+  .price-label { font-size:13px; color:var(--text-secondary); }
+  .price-value { font-size:14px; font-weight:700; color:var(--accent); }
+  .price-profit { font-size:12px; color:var(--success); }
+
+  /* INVENTORY MINI CHART */
+  .mini-chart { display:flex; align-items:flex-end; gap:3px; height:40px; }
+  .mini-bar { flex:1; background:var(--accent); border-radius:2px 2px 0 0; opacity:0.7; transition:opacity var(--transition); }
+  .mini-bar:hover { opacity:1; }
+
+  /* ALERTS */
+  .alert { padding:12px 16px; border-radius:var(--radius-sm); font-size:13px; margin-bottom:12px; display:flex; align-items:flex-start; gap:10px; }
+  .alert-warning { background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); color:var(--warning); }
+  .alert-danger { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--danger); }
+  .alert-success { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); color:var(--success); }
+  .alert-info { background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.3); color:var(--info); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--border-light); }
+
+  /* LOADING */
+  .spinner { width:20px; height:20px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.7s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* TOOLTIP */
+  [data-tip] { position:relative; }
+  [data-tip]:hover::after {
+    content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%);
+    background:var(--bg-secondary); border:1px solid var(--border); color:var(--text-primary);
+    font-size:11px; padding:4px 8px; border-radius:4px; white-space:nowrap; z-index:100;
+    pointer-events:none;
+  }
+
+  /* RESPONSIVE */
+  @media(max-width:768px) {
+    #sidebar { position:absolute; left:-240px; transition:left 0.2s ease; }
+    #sidebar.mobile-open { left:0; }
+    .stats-grid { grid-template-columns:1fr 1fr; }
+    .grid-2, .grid-3 { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">L</div>
+      <div class="login-title">Lotus Enterprise</div>
+      <div class="login-sub">Auto Parts Management System</div>
+    </div>
+    <div class="login-error" id="login-error">Invalid credentials. Please try again.</div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="Enter username" value="admin">
+    </div>
+    <div class="form-group" style="margin-bottom:20px">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter password" value="admin123">
+    </div>
+    <button class="btn btn-primary w-full" onclick="doLogin()" style="justify-content:center;padding:11px">
+      Sign In to System
+    </button>
+    <div style="text-align:center;margin-top:16px;font-size:12px;color:var(--text-muted)">
+      Demo: admin / admin123 &nbsp;|&nbsp; staff / staff123
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notif-container"></div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">L</div>
+      <div>
+        <div class="logo-text">Lotus</div>
+        <div class="logo-sub">Enterprise</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="ni">📊</span><span>Dashboard</span></div>
+
+      <div class="nav-section">Inventory</div>
+      <div class="nav-item" onclick="showPage('inventory',this)"><span class="ni">📦</span><span>Parts Inventory</span></div>
+      <div class="nav-item" onclick="showPage('stock-movement',this)"><span class="ni">🔄</span><span>Stock Movement</span></div>
+      <div class="nav-item" onclick="showPage('low-stock',this)"><span class="ni">⚠️</span><span>Low Stock Alerts</span><span class="nav-badge" id="low-stock-count">0</span></div>
+
+      <div class="nav-section">Commerce</div>
+      <div class="nav-item" onclick="showPage('purchases',this)"><span class="ni">🛒</span><span>Purchases</span></div>
+      <div class="nav-item" onclick="showPage('sales',this)"><span class="ni">💳</span><span>Sales & Invoices</span></div>
+      <div class="nav-item" onclick="showPage('price-engine',this)"><span class="ni">💡</span><span>Price Engine</span></div>
+
+      <div class="nav-section">People</div>
+      <div class="nav-item" onclick="showPage('customers',this)"><span class="ni">👥</span><span>Customers</span></div>
+      <div class="nav-item" onclick="showPage('suppliers',this)"><span class="ni">🏭</span><span>Suppliers</span></div>
+
+      <div class="nav-section">Finance</div>
+      <div class="nav-item" onclick="showPage('profit',this)"><span class="ni">📈</span><span>Profit Analytics</span></div>
+      <div class="nav-item" onclick="showPage('expenses',this)"><span class="ni">💸</span><span>Expenses</span></div>
+
+      <div class="nav-section">System</div>
+      <div class="nav-item" onclick="showPage('reports',this)"><span class="ni">📋</span><span>Reports</span></div>
+      <div class="nav-item" onclick="showPage('audit',this)"><span class="ni">🔍</span><span>Audit Trail</span></div>
+      <div class="nav-item" onclick="showPage('users',this)"><span class="ni">🔐</span><span>User Management</span></div>
+      <div class="nav-item" onclick="showPage('backup',this)"><span class="ni">💾</span><span>Backup & Restore</span></div>
+      <div class="nav-item" onclick="showPage('settings',this)"><span class="ni">⚙️</span><span>Settings</span></div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="nav-item" onclick="logout()"><span class="ni">🚪</span><span>Logout</span></div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <!-- HEADER -->
+    <div id="header">
+      <button class="header-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="global-search" placeholder="Search parts, invoices, customers..." oninput="globalSearch(this.value)">
+        <div class="search-results" id="search-results"></div>
+      </div>
+      <div class="header-spacer"></div>
+      <div class="header-actions">
+        <button class="header-btn" onclick="toggleTheme()" data-tip="Toggle Theme" id="theme-btn">🌙</button>
+        <button class="header-btn" onclick="showPage('low-stock',null)" data-tip="Alerts" style="position:relative">
+          🔔<span class="notif-badge" id="hdr-badge"></span>
+        </button>
+        <button class="header-btn" onclick="doBackup()" data-tip="Backup Now">💾</button>
+        <div class="user-pill" onclick="showPage('users',null)">
+          <div class="user-avatar" id="user-avatar">A</div>
+          <div>
+            <div class="user-name" id="user-display">Admin</div>
+            <div class="user-role" id="user-role-display">Super Admin</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content">
+
+      <!-- ═══ DASHBOARD ═══ -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Dashboard</div>
+            <div class="page-sub" id="dash-datetime"></div>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary btn-sm" onclick="showPage('reports',null)">📋 Reports</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-sale')">+ New Sale</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="dash-stats"></div>
+
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Monthly Revenue & Profit</span><span class="badge badge-accent">6 Months</span></div>
+            <div class="card-body"><canvas id="chart-revenue" height="180"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Sales by Category</span><span class="badge badge-accent">Live</span></div>
+            <div class="card-body"><canvas id="chart-category" height="180"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">⚠️ Low Stock Alerts</span></div>
+            <div class="card-body" id="dash-low-stock" style="padding:0 20px"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">🕐 Recent Activity</span></div>
+            <div class="card-body" id="dash-activity" style="padding:0 20px"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">🏆 Top Selling Parts</span></div>
+            <div class="card-body" id="dash-top-parts" style="padding:0 20px"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recent Sales</span></div>
+            <div class="card-body" style="padding:0">
+              <div class="table-wrap"><table>
+                <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody id="dash-recent-sales"></tbody>
+              </table></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Inventory Value by Category</span></div>
+            <div class="card-body"><canvas id="chart-inv-value" height="200"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ INVENTORY ═══ -->
+      <div class="page" id="page-inventory">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Parts Inventory</div>
+            <div class="page-sub" id="inv-count-sub"></div>
+          </div>
+          <div class="page-actions">
+            <select id="inv-filter-cat" onchange="renderInventory()" style="width:auto;padding:8px 12px">
+              <option value="">All Categories</option>
+            </select>
+            <select id="inv-filter-status" onchange="renderInventory()" style="width:auto;padding:8px 12px">
+              <option value="">All Status</option>
+              <option>Active</option><option>Low Stock</option><option>Out of Stock</option><option>Archived</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" onclick="exportInventoryCSV()">📥 Export CSV</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-inv')">+ Add Part</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr>
+                <th>Part ID</th><th>Part Name</th><th>Category</th><th>Brand</th>
+                <th>Stock</th><th>Cost</th><th>Sell Price</th><th>Value</th><th>Status</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="inventory-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ STOCK MOVEMENT ═══ -->
+      <div class="page" id="page-stock-movement">
+        <div class="page-header">
+          <div><div class="page-title">Stock Movement</div><div class="page-sub">All stock add/remove/transfer/damage logs</div></div>
+          <div class="page-actions">
+            <button class="btn btn-success btn-sm" onclick="openStockAdj('add')">+ Add Stock</button>
+            <button class="btn btn-danger btn-sm" onclick="openStockAdj('remove')">- Remove Stock</button>
+            <button class="btn btn-secondary btn-sm" onclick="openStockAdj('damage')">⚠ Mark Damaged</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Date</th><th>Part</th><th>Type</th><th>Qty Change</th><th>Stock After</th><th>User</th><th>Reason</th></tr></thead>
+              <tbody id="movement-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ LOW STOCK ═══ -->
+      <div class="page" id="page-low-stock">
+        <div class="page-header">
+          <div><div class="page-title">Low Stock Alerts</div><div class="page-sub">Parts that need immediate restocking</div></div>
+          <button class="btn btn-primary btn-sm" onclick="showPage('purchases',null)">+ Create Purchase Order</button>
+        </div>
+        <div id="low-stock-list"></div>
+      </div>
+
+      <!-- ═══ PURCHASES ═══ -->
+      <div class="page" id="page-purchases">
+        <div class="page-header">
+          <div><div class="page-title">Purchase Orders</div><div class="page-sub" id="po-count-sub"></div></div>
+          <div class="page-actions">
+            <button class="btn btn-secondary btn-sm" onclick="exportPurchasesCSV()">📥 Export</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-po')">+ New Purchase Order</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>PO Number</th><th>Supplier</th><th>Date</th><th>Items</th><th>Total Cost</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="purchases-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SALES ═══ -->
+      <div class="page" id="page-sales">
+        <div class="page-header">
+          <div><div class="page-title">Sales & Invoices</div><div class="page-sub" id="sales-count-sub"></div></div>
+          <div class="page-actions">
+            <button class="btn btn-secondary btn-sm" onclick="exportSalesCSV()">📥 Export</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-sale')">+ New Invoice</button>
+          </div>
+        </div>
+        <div class="stats-grid" style="margin-bottom:20px">
+          <div class="stat-card" style="--c1:#10b981;--c2:#059669"><div class="stat-label">Today's Revenue</div><div class="stat-value" id="s-today-rev">$0</div></div>
+          <div class="stat-card" style="--c1:#3b82f6;--c2:#2563eb"><div class="stat-label">This Month</div><div class="stat-value" id="s-month-rev">$0</div></div>
+          <div class="stat-card" style="--c1:#e8b84b;--c2:#c9952e"><div class="stat-label">Total Invoices</div><div class="stat-value" id="s-total-inv">0</div></div>
+          <div class="stat-card" style="--c1:#ef4444;--c2:#dc2626"><div class="stat-label">Outstanding</div><div class="stat-value" id="s-outstanding">$0</div></div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Invoice #</th><th>Customer</th><th>Date</th><th>Salesperson</th><th>Items</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Payment</th><th>Actions</th></tr></thead>
+              <tbody id="sales-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PRICE ENGINE ═══ -->
+      <div class="page" id="page-price-engine">
+        <div class="page-header">
+          <div><div class="page-title">Smart Price Recommendation Engine</div><div class="page-sub">AI-powered pricing with margin analysis</div></div>
+        </div>
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Calculate Prices</span></div>
+            <div class="card-body">
+              <div class="form-group" style="margin-bottom:14px">
+                <label>Select Part</label>
+                <select id="pe-part" onchange="calcPrices()">
+                  <option value="">-- Select Part --</option>
+                </select>
+              </div>
+              <div class="form-grid" style="margin-bottom:14px">
+                <div class="form-group">
+                  <label>Cost Price (PKR)</label>
+                  <input type="number" id="pe-cost" oninput="calcPrices()" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                  <label>Quantity</label>
+                  <input type="number" id="pe-qty" oninput="calcPrices()" placeholder="1" value="1">
+                </div>
+              </div>
+              <div id="price-table-result"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">ROI Analysis</span></div>
+            <div class="card-body">
+              <canvas id="chart-margins" height="220"></canvas>
+              <div id="roi-summary" style="margin-top:16px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">All Parts — Price Analysis</span></div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Part</th><th>Cost</th><th>Current Price</th><th>Margin%</th><th>20% Price</th><th>30% Price</th><th>40% Price</th><th>50% Price</th><th>Profit/Unit</th></tr></thead>
+              <tbody id="price-engine-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ CUSTOMERS ═══ -->
+      <div class="page" id="page-customers">
+        <div class="page-header">
+          <div><div class="page-title">Customer Management</div><div class="page-sub" id="cust-count-sub"></div></div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-customer')">+ Add Customer</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Purchases</th><th>Lifetime Value</th><th>Outstanding</th><th>Actions</th></tr></thead>
+              <tbody id="customers-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SUPPLIERS ═══ -->
+      <div class="page" id="page-suppliers">
+        <div class="page-header">
+          <div><div class="page-title">Supplier Management</div><div class="page-sub" id="supp-count-sub"></div></div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-supplier')">+ Add Supplier</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>ID</th><th>Supplier Name</th><th>Phone</th><th>Email</th><th>Total Purchased</th><th>Outstanding</th><th>Rating</th><th>Actions</th></tr></thead>
+              <tbody id="suppliers-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PROFIT ANALYTICS ═══ -->
+      <div class="page" id="page-profit">
+        <div class="page-header">
+          <div><div class="page-title">Profit Analytics</div><div class="page-sub">Investment, revenue, and ROI analysis</div></div>
+        </div>
+        <div class="stats-grid" id="profit-stats" style="margin-bottom:20px"></div>
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Monthly Profit Trend</span></div>
+            <div class="card-body"><canvas id="chart-profit-trend" height="200"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Profit by Part</span></div>
+            <div class="card-body"><canvas id="chart-profit-part" height="200"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Part-by-Part Profit Analysis</span></div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Part</th><th>Qty Sold</th><th>Investment</th><th>Revenue</th><th>Gross Profit</th><th>ROI%</th><th>Margin%</th></tr></thead>
+              <tbody id="profit-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ EXPENSES ═══ -->
+      <div class="page" id="page-expenses">
+        <div class="page-header">
+          <div><div class="page-title">Expense Management</div><div class="page-sub" id="exp-sub"></div></div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-expense')">+ Add Expense</button>
+        </div>
+        <div class="stats-grid" id="expense-stats" style="margin-bottom:20px"></div>
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Expenses by Category</span></div>
+            <div class="card-body"><canvas id="chart-expenses" height="220"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Monthly Expense Trend</span></div>
+            <div class="card-body"><canvas id="chart-exp-trend" height="220"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Added By</th></tr></thead>
+              <tbody id="expenses-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ REPORTS ═══ -->
+      <div class="page" id="page-reports">
+        <div class="page-header">
+          <div><div class="page-title">Reports & Analytics</div><div class="page-sub">Generate and export business reports</div></div>
+        </div>
+        <div class="grid-3" style="margin-bottom:24px">
+          <div class="card" style="cursor:pointer" onclick="generateReport('daily')">
+            <div class="card-body" style="text-align:center;padding:28px">
+              <div style="font-size:36px;margin-bottom:12px">📅</div>
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px">Daily Report</div>
+              <div class="text-muted" style="font-size:12px">Today's complete summary</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="generateReport('weekly')">
+            <div class="card-body" style="text-align:center;padding:28px">
+              <div style="font-size:36px;margin-bottom:12px">📆</div>
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px">Weekly Report</div>
+              <div class="text-muted" style="font-size:12px">This week's analysis</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="generateReport('monthly')">
+            <div class="card-body" style="text-align:center;padding:28px">
+              <div style="font-size:36px;margin-bottom:12px">🗓️</div>
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px">Monthly Report</div>
+              <div class="text-muted" style="font-size:12px">Full month breakdown</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="generateReport('inventory')">
+            <div class="card-body" style="text-align:center;padding:28px">
+              <div style="font-size:36px;margin-bottom:12px">📦</div>
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px">Inventory Report</div>
+              <div class="text-muted" style="font-size:12px">Stock valuation & status</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="generateReport('profit')">
+            <div class="card-body" style="text-align:center;padding:28px">
+              <div style="font-size:36px;margin-bottom:12px">💰</div>
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px">Profit Report</div>
+              <div class="text-muted" style="font-size:12px">ROI & margin analysis</div>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="generateReport('audit')">
+            <div class="card-body" style="text-align:center;padding:28px">
+              <div style="font-size:36px;margin-bottom:12px">🔍</div>
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px">Audit Report</div>
+              <div class="text-muted" style="font-size:12px">Complete audit trail</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="report-output" style="display:none">
+          <div class="card-header">
+            <span class="card-title" id="report-title">Report</span>
+            <div class="flex" style="gap:8px">
+              <button class="btn btn-secondary btn-sm" onclick="printReport()">🖨️ Print</button>
+              <button class="btn btn-primary btn-sm" onclick="exportReportCSV()">📥 CSV</button>
+            </div>
+          </div>
+          <div class="card-body" id="report-body"></div>
+        </div>
+      </div>
+
+      <!-- ═══ AUDIT TRAIL ═══ -->
+      <div class="page" id="page-audit">
+        <div class="page-header">
+          <div><div class="page-title">Audit Trail</div><div class="page-sub">Complete tamper-proof action log</div></div>
+          <button class="btn btn-secondary btn-sm" onclick="exportAuditCSV()">📥 Export Audit Log</button>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-body" style="padding:14px 20px">
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <select id="audit-filter-type" onchange="renderAudit()" style="width:auto;padding:7px 12px">
+                <option value="">All Actions</option>
+                <option>STOCK_ADD</option><option>STOCK_REMOVE</option><option>PART_ADD</option>
+                <option>PART_EDIT</option><option>PART_DELETE</option><option>SALE_CREATE</option>
+                <option>PO_CREATE</option><option>LOGIN</option><option>LOGOUT</option>
+                <option>EXPENSE_ADD</option><option>CUSTOMER_ADD</option><option>SUPPLIER_ADD</option>
+              </select>
+              <select id="audit-filter-user" onchange="renderAudit()" style="width:auto;padding:7px 12px">
+                <option value="">All Users</option>
+              </select>
+              <input type="date" id="audit-filter-date" onchange="renderAudit()" style="width:auto;padding:7px 12px">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Target</th><th>Previous</th><th>New Value</th><th>Reason</th></tr></thead>
+              <tbody id="audit-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ USERS ═══ -->
+      <div class="page" id="page-users">
+        <div class="page-header">
+          <div><div class="page-title">User Management</div><div class="page-sub">Roles, permissions & sessions</div></div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-user')">+ Add User</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="users-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ BACKUP ═══ -->
+      <div class="page" id="page-backup">
+        <div class="page-header">
+          <div><div class="page-title">Backup & Restore</div><div class="page-sub">Data protection and recovery</div></div>
+          <button class="btn btn-primary btn-sm" onclick="doBackup()">💾 Backup Now</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Backup Status</span></div>
+            <div class="card-body">
+              <div class="detail-grid" style="margin-bottom:16px">
+                <div class="detail-item"><div class="detail-label">Last Backup</div><div class="detail-value" id="last-backup-time">Never</div></div>
+                <div class="detail-item"><div class="detail-label">Auto Backup</div><div class="detail-value text-success">Every 15 min</div></div>
+                <div class="detail-item"><div class="detail-label">Total Backups</div><div class="detail-value" id="backup-count">0</div></div>
+                <div class="detail-item"><div class="detail-label">Data Size</div><div class="detail-value" id="backup-size">0 KB</div></div>
+              </div>
+              <button class="btn btn-primary w-full" onclick="doBackup()" style="justify-content:center">Create Backup Now</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Restore Data</span></div>
+            <div class="card-body">
+              <div class="alert alert-warning"><span>⚠️</span><span>Restoring will overwrite all current data. This cannot be undone.</span></div>
+              <div class="form-group" style="margin-bottom:14px">
+                <label>Select Backup</label>
+                <select id="restore-select"></select>
+              </div>
+              <button class="btn btn-danger w-full" onclick="doRestore()" style="justify-content:center">Restore Selected Backup</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Backup History</span></div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Backup ID</th><th>Date & Time</th><th>Size</th><th>Type</th><th>Actions</th></tr></thead>
+              <tbody id="backup-table"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SETTINGS ═══ -->
+      <div class="page" id="page-settings">
+        <div class="page-header">
+          <div><div class="page-title">System Settings</div><div class="page-sub">Configure Lotus Enterprise</div></div>
+          <button class="btn btn-primary btn-sm" onclick="saveSettings()">💾 Save Settings</button>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Business Information</span></div>
+            <div class="card-body">
+              <div class="form-group" style="margin-bottom:12px"><label>Business Name</label><input type="text" id="s-biz-name" value="Lotus Auto Parts"></div>
+              <div class="form-group" style="margin-bottom:12px"><label>Address</label><input type="text" id="s-address" value="Karachi, Pakistan"></div>
+              <div class="form-group" style="margin-bottom:12px"><label>Phone</label><input type="text" id="s-phone" value="+92-21-XXXXXXX"></div>
+              <div class="form-group" style="margin-bottom:12px"><label>Email</label><input type="text" id="s-email" value="info@lotusauto.pk"></div>
+              <div class="form-group"><label>Currency</label>
+                <select id="s-currency"><option value="PKR">PKR — Pakistani Rupee</option><option value="USD">USD — US Dollar</option><option value="AED">AED — UAE Dirham</option></select>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">System Preferences</span></div>
+            <div class="card-body">
+              <div class="form-group" style="margin-bottom:12px"><label>Default Tax Rate (%)</label><input type="number" id="s-tax" value="17"></div>
+              <div class="form-group" style="margin-bottom:12px"><label>Low Stock Threshold</label><input type="number" id="s-low-stock" value="10"></div>
+              <div class="form-group" style="margin-bottom:12px"><label>Critical Stock Threshold</label><input type="number" id="s-critical-stock" value="3"></div>
+              <div class="form-group" style="margin-bottom:12px"><label>Auto Backup Interval</label>
+                <select id="s-backup-int"><option>15 minutes</option><option>30 minutes</option><option>1 hour</option></select>
+              </div>
+              <div class="form-group"><label>Financial Year Start</label>
+                <select id="s-fy"><option>January</option><option>April</option><option>July</option></select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ════════════════════════════════════
+     MODALS
+════════════════════════════════════ -->
+
+<!-- ADD/EDIT PART -->
+<div class="modal-overlay" id="modal-inv">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="inv-modal-title">Add New Part</span>
+      <button class="modal-close" onclick="closeModal('modal-inv')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Part Name *</label><input type="text" id="i-name" placeholder="e.g. Toyota Corolla Brake Pad"></div>
+        <div class="form-group"><label>Category *</label>
+          <select id="i-cat">
+            <option>Brakes</option><option>Engine Parts</option><option>Transmission</option>
+            <option>Suspension</option><option>Electrical</option><option>Body Parts</option>
+            <option>Cooling System</option><option>Fuel System</option><option>Exhaust</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Sub Category</label><input type="text" id="i-subcat" placeholder="e.g. Disc Brakes"></div>
+        <div class="form-group"><label>Vehicle Brand</label><input type="text" id="i-brand" placeholder="e.g. Toyota"></div>
+        <div class="form-group"><label>Vehicle Model</label><input type="text" id="i-model" placeholder="e.g. Corolla 2019-2023"></div>
+        <div class="form-group"><label>Manufacturer</label><input type="text" id="i-mfr" placeholder="e.g. Bosch"></div>
+        <div class="form-group"><label>Supplier</label>
+          <select id="i-supplier"><option value="">-- Select Supplier --</option></select>
+        </div>
+        <div class="form-group"><label>Country of Origin</label><input type="text" id="i-origin" placeholder="e.g. Japan"></div>
+        <div class="form-group"><label>Serial Number</label><input type="text" id="i-serial" placeholder="SN-XXXXXX"></div>
+        <div class="form-group"><label>Batch Number</label><input type="text" id="i-batch" placeholder="BT-XXXXXX"></div>
+        <div class="form-group"><label>Shelf Location</label><input type="text" id="i-shelf" placeholder="e.g. A1-Row3"></div>
+        <div class="form-group"><label>Warranty (months)</label><input type="number" id="i-warranty" placeholder="12"></div>
+        <div class="form-group"><label>Initial Stock *</label><input type="number" id="i-stock" placeholder="0" value="0"></div>
+        <div class="form-group"><label>Min Stock Level</label><input type="number" id="i-min-stock" placeholder="10" value="10"></div>
+        <div class="form-group"><label>Cost Price (PKR) *</label><input type="number" id="i-cost" placeholder="0.00"></div>
+        <div class="form-group"><label>Selling Price (PKR) *</label><input type="number" id="i-price" placeholder="0.00"></div>
+        <div class="form-group"><label>Purchase Invoice #</label><input type="text" id="i-invoice" placeholder="INV-XXXXXX"></div>
+        <div class="form-group"><label>Purchase Date</label><input type="date" id="i-pdate"></div>
+        <div class="form-group full"><label>Notes</label><textarea id="i-notes" placeholder="Additional notes..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-inv')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePart()">Save Part</button>
+    </div>
+  </div>
+</div>
+
+<!-- PART DETAIL -->
+<div class="modal-overlay" id="modal-part-detail">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <span class="modal-title" id="pd-title">Part Details</span>
+      <button class="modal-close" onclick="closeModal('modal-part-detail')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('pd','info',this)">📋 Info</div>
+        <div class="tab" onclick="switchTab('pd','stock',this)">📦 Stock History</div>
+        <div class="tab" onclick="switchTab('pd','sales',this)">💳 Sales History</div>
+        <div class="tab" onclick="switchTab('pd','profit',this)">📈 Profit Analysis</div>
+        <div class="tab" onclick="switchTab('pd','audit',this)">🔍 Audit Log</div>
+      </div>
+      <div class="tab-content active" id="pd-tab-info"></div>
+      <div class="tab-content" id="pd-tab-stock"></div>
+      <div class="tab-content" id="pd-tab-sales"></div>
+      <div class="tab-content" id="pd-tab-profit"></div>
+      <div class="tab-content" id="pd-tab-audit"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PURCHASE ORDER -->
+<div class="modal-overlay" id="modal-po">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">New Purchase Order</span>
+      <button class="modal-close" onclick="closeModal('modal-po')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" style="margin-bottom:20px">
+        <div class="form-group"><label>Supplier *</label>
+          <select id="po-supplier"><option value="">-- Select Supplier --</option></select>
+        </div>
+        <div class="form-group"><label>Date *</label><input type="date" id="po-date"></div>
+        <div class="form-group"><label>Shipping Cost (PKR)</label><input type="number" id="po-shipping" value="0"></div>
+        <div class="form-group"><label>Discount (PKR)</label><input type="number" id="po-discount" value="0"></div>
+        <div class="form-group"><label>Tax (%)</label><input type="number" id="po-tax" value="17"></div>
+        <div class="form-group"><label>Payment Status</label>
+          <select id="po-status"><option>Pending</option><option>Paid</option><option>Partial</option></select>
+        </div>
+      </div>
+      <div class="card-header" style="margin-bottom:12px;padding:10px 0"><span class="card-title">Items</span>
+        <button class="btn btn-sm btn-secondary" onclick="addPOItem()">+ Add Item</button>
+      </div>
+      <div id="po-items"></div>
+      <div class="divider"></div>
+      <div style="text-align:right">
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Subtotal: <span id="po-subtotal" class="fw-bold text-accent">PKR 0</span></div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Tax: <span id="po-tax-amt" class="fw-bold">PKR 0</span></div>
+        <div style="font-size:15px;font-weight:700">Total: <span id="po-total" class="text-accent">PKR 0</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-po')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePO()">Create Purchase Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- SALE / INVOICE -->
+<div class="modal-overlay" id="modal-sale">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">New Sales Invoice</span>
+      <button class="modal-close" onclick="closeModal('modal-sale')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" style="margin-bottom:20px">
+        <div class="form-group"><label>Customer *</label>
+          <select id="sale-customer"><option value="">-- Select Customer --</option><option value="walk-in">Walk-in Customer</option></select>
+        </div>
+        <div class="form-group"><label>Date *</label><input type="date" id="sale-date"></div>
+        <div class="form-group"><label>Salesperson</label><input type="text" id="sale-person" placeholder="Staff name"></div>
+        <div class="form-group"><label>Payment Method</label>
+          <select id="sale-payment"><option>Cash</option><option>Bank Transfer</option><option>Card</option><option>Credit</option></select>
+        </div>
+        <div class="form-group"><label>Discount (PKR)</label><input type="number" id="sale-discount" value="0" oninput="calcSaleTotal()"></div>
+        <div class="form-group"><label>Tax (%)</label><input type="number" id="sale-tax" value="17" oninput="calcSaleTotal()"></div>
+      </div>
+      <div class="flex-between" style="margin-bottom:10px">
+        <span class="card-title">Items</span>
+        <button class="btn btn-sm btn-secondary" onclick="addSaleItem()">+ Add Item</button>
+      </div>
+      <div id="sale-items"></div>
+      <div class="divider"></div>
+      <div style="text-align:right">
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Subtotal: <span id="sale-subtotal" class="fw-bold text-accent">PKR 0</span></div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Discount: <span id="sale-disc-display" class="fw-bold text-danger">-PKR 0</span></div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Tax: <span id="sale-tax-display" class="fw-bold">PKR 0</span></div>
+        <div style="font-size:16px;font-weight:800">Total: <span id="sale-total" class="text-accent">PKR 0</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-sale')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSale()">Create Invoice</button>
+    </div>
+  </div>
+</div>
+
+<!-- STOCK ADJUSTMENT -->
+<div class="modal-overlay" id="modal-stock-adj">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="stock-adj-title">Stock Adjustment</span>
+      <button class="modal-close" onclick="closeModal('modal-stock-adj')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px"><label>Part *</label>
+        <select id="adj-part"><option value="">-- Select Part --</option></select>
+      </div>
+      <div class="form-group" style="margin-bottom:14px"><label>Quantity *</label>
+        <input type="number" id="adj-qty" min="1" value="1">
+      </div>
+      <div class="form-group"><label>Reason *</label>
+        <input type="text" id="adj-reason" placeholder="Reason for adjustment...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-stock-adj')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStockAdj()" id="adj-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMER -->
+<div class="modal-overlay" id="modal-customer">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add Customer</span>
+      <button class="modal-close" onclick="closeModal('modal-customer')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name *</label><input type="text" id="c-name" placeholder="Customer name"></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="c-phone" placeholder="+92-XXX-XXXXXXX"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="c-email" placeholder="email@example.com"></div>
+        <div class="form-group"><label>Credit Limit (PKR)</label><input type="number" id="c-credit" placeholder="0" value="0"></div>
+        <div class="form-group full"><label>Address</label><input type="text" id="c-address" placeholder="Full address"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-customer')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">Add Customer</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUPPLIER -->
+<div class="modal-overlay" id="modal-supplier">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add Supplier</span>
+      <button class="modal-close" onclick="closeModal('modal-supplier')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Supplier Name *</label><input type="text" id="sup-name" placeholder="Supplier name"></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="sup-phone" placeholder="+92-XXX-XXXXXXX"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="sup-email" placeholder="email@supplier.com"></div>
+        <div class="form-group"><label>Payment Terms</label><input type="text" id="sup-terms" placeholder="Net 30, COD, etc."></div>
+        <div class="form-group"><label>Rating</label>
+          <select id="sup-rating"><option value="5">⭐⭐⭐⭐⭐ Excellent</option><option value="4">⭐⭐⭐⭐ Good</option><option value="3">⭐⭐⭐ Average</option><option value="2">⭐⭐ Poor</option><option value="1">⭐ Very Poor</option></select>
+        </div>
+        <div class="form-group"><label>Country</label><input type="text" id="sup-country" placeholder="Pakistan"></div>
+        <div class="form-group full"><label>Address</label><input type="text" id="sup-address" placeholder="Full address"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-supplier')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSupplier()">Add Supplier</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPENSE -->
+<div class="modal-overlay" id="modal-expense">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add Expense</span>
+      <button class="modal-close" onclick="closeModal('modal-expense')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Category *</label>
+          <select id="exp-cat">
+            <option>Rent</option><option>Utilities</option><option>Fuel</option>
+            <option>Transport</option><option>Salaries</option><option>Maintenance</option>
+            <option>Taxes</option><option>Advertising</option><option>Miscellaneous</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Amount (PKR) *</label><input type="number" id="exp-amount" placeholder="0.00"></div>
+        <div class="form-group"><label>Date *</label><input type="date" id="exp-date"></div>
+        <div class="form-group full"><label>Description</label><input type="text" id="exp-desc" placeholder="What was this expense for?"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-expense')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExpense()">Add Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER -->
+<div class="modal-overlay" id="modal-user">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add User</span>
+      <button class="modal-close" onclick="closeModal('modal-user')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name *</label><input type="text" id="u-fullname" placeholder="Full name"></div>
+        <div class="form-group"><label>Username *</label><input type="text" id="u-username" placeholder="username"></div>
+        <div class="form-group"><label>Password *</label><input type="password" id="u-password" placeholder="Password"></div>
+        <div class="form-group"><label>Role *</label>
+          <select id="u-role">
+            <option>Super Admin</option><option>Admin</option><option>Manager</option><option>Staff</option><option>Read Only Auditor</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-user')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">Add User</button>
+    </div>
+  </div>
+</div>
+
+<!-- INVOICE PRINT -->
+<div class="modal-overlay" id="modal-invoice-print">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">Invoice Preview</span>
+      <div class="flex" style="gap:8px">
+        <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Print</button>
+        <button class="modal-close" onclick="closeModal('modal-invoice-print')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="invoice-print-body"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════
+//  LOTUS ENTERPRISE — COMPLETE DATA SYSTEM
+// ═══════════════════════════════════════════════
+
+// ─── STORAGE ENGINE ───────────────────────────
+const DB = {
+  get: k => { try { return JSON.parse(localStorage.getItem('lotus_'+k)||'null'); } catch(e){ return null; } },
+  set: (k,v) => { try { localStorage.setItem('lotus_'+k, JSON.stringify(v)); } catch(e){ notify('Storage full!','error'); } },
+  keys: () => Object.keys(localStorage).filter(k=>k.startsWith('lotus_')).map(k=>k.replace('lotus_',''))
+};
+
+// ─── STATE ────────────────────────────────────
+let STATE = {
+  currentUser: null,
+  darkMode: true,
+  adjType: 'add',
+  currentReport: null,
+  chartInstances: {}
+};
+
+// ─── SEED DATA ────────────────────────────────
+function initDB() {
+  if (DB.get('initialized')) return;
+
+  const users = [
+    { id:'U001', username:'admin', password:'admin123', name:'Muhammad Admin', role:'Super Admin', active:true, lastLogin:new Date().toISOString() },
+    { id:'U002', username:'manager', password:'mgr123', name:'Sales Manager', role:'Manager', active:true, lastLogin:null },
+    { id:'U003', username:'staff', password:'staff123', name:'Staff Member', role:'Staff', active:true, lastLogin:null },
+    { id:'U004', username:'auditor', password:'audit123', name:'Audit User', role:'Read Only Auditor', active:true, lastLogin:null }
+  ];
+
+  const suppliers = [
+    { id:'SUP001', name:'Al-Hassan Auto Parts', phone:'+92-21-3456789', email:'info@alhassan.pk', address:'Saddar, Karachi', terms:'Net 30', rating:5, country:'Pakistan', totalPurchased:0, outstanding:0 },
+    { id:'SUP002', name:'Japan Motors Imports', phone:'+92-51-9876543', email:'sales@jmi.pk', address:'G-9, Islamabad', terms:'COD', rating:4, country:'Japan', totalPurchased:0, outstanding:0 },
+    { id:'SUP003', name:'German Parts Direct', phone:'+92-42-7654321', email:'gp@gpd.pk', address:'DHA, Lahore', terms:'Net 15', rating:5, country:'Germany', totalPurchased:0, outstanding:0 }
+  ];
+
+  const customers = [
+    { id:'C001', name:'Ahmed Motors', phone:'+92-300-1234567', email:'ahmed@motors.pk', address:'SITE, Karachi', creditLimit:50000, outstanding:0, lifetimeValue:0, purchases:0 },
+    { id:'C002', name:'Bilal Auto Workshop', phone:'+92-321-9876543', email:'bilal@baw.pk', address:'Korangi, Karachi', creditLimit:25000, outstanding:0, lifetimeValue:0, purchases:0 },
+    { id:'C003', name:'City Car Center', phone:'+92-333-5555555', email:'info@citycars.pk', address:'Gulshan, Karachi', creditLimit:100000, outstanding:0, lifetimeValue:0, purchases:0 }
+  ];
+
+  const now = new Date();
+  const parts = [
+    { id:'P001', name:'Toyota Corolla Brake Pads', cat:'Brakes', subcat:'Disc Brakes', brand:'Toyota', model:'Corolla 2018-2023', mfr:'Bosch', supplierId:'SUP001', origin:'Germany', serial:'SN-001', batch:'BT-001', shelf:'A1-R1', warranty:12, stock:45, minStock:10, cost:2800, price:3800, invoiceNo:'INV-001', pdate:'2024-01-15', notes:'OEM grade', status:'Active', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P002', name:'Honda Civic Air Filter', cat:'Engine Parts', subcat:'Air Intake', brand:'Honda', model:'Civic 2016-2021', mfr:'K&N', supplierId:'SUP002', origin:'Japan', serial:'SN-002', batch:'BT-001', shelf:'B2-R3', warranty:6, stock:8, minStock:10, cost:850, price:1200, invoiceNo:'INV-001', pdate:'2024-01-20', notes:'High performance', status:'Low Stock', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P003', name:'Suzuki Alto Engine Oil Filter', cat:'Engine Parts', subcat:'Filtration', brand:'Suzuki', model:'Alto 2019-2023', mfr:'Genuine', supplierId:'SUP001', origin:'Japan', serial:'SN-003', batch:'BT-002', shelf:'B1-R2', warranty:3, stock:120, minStock:20, cost:350, price:550, invoiceNo:'INV-002', pdate:'2024-02-01', notes:'', status:'Active', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P004', name:'BMW 3-Series Shock Absorber', cat:'Suspension', subcat:'Dampers', brand:'BMW', model:'3-Series 2019-2023', mfr:'Sachs', supplierId:'SUP003', origin:'Germany', serial:'SN-004', batch:'BT-003', shelf:'C3-R1', warranty:24, stock:6, minStock:5, cost:15000, price:21000, invoiceNo:'INV-003', pdate:'2024-02-10', notes:'Front pair', status:'Active', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P005', name:'Toyota Land Cruiser Headlight Assembly', cat:'Electrical', subcat:'Lighting', brand:'Toyota', model:'Land Cruiser 200 2016-2021', mfr:'Genuine', supplierId:'SUP002', origin:'Japan', serial:'SN-005', batch:'BT-003', shelf:'D1-R4', warranty:12, stock:3, minStock:5, cost:45000, price:65000, invoiceNo:'INV-003', pdate:'2024-02-15', notes:'LHS unit', status:'Low Stock', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P006', name:'Honda City Clutch Kit', cat:'Transmission', subcat:'Clutch', brand:'Honda', model:'City 2015-2022', mfr:'LUK', supplierId:'SUP003', origin:'Germany', serial:'SN-006', batch:'BT-004', shelf:'E2-R2', warranty:12, stock:22, minStock:8, cost:8500, price:12000, invoiceNo:'INV-004', pdate:'2024-03-01', notes:'Full kit', status:'Active', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P007', name:'Suzuki Wagon R Timing Belt', cat:'Engine Parts', subcat:'Timing', brand:'Suzuki', model:'Wagon R 2014-2023', mfr:'Gates', supplierId:'SUP001', origin:'USA', serial:'SN-007', batch:'BT-004', shelf:'B3-R1', warranty:6, stock:35, minStock:10, cost:1200, price:1800, invoiceNo:'INV-004', pdate:'2024-03-05', notes:'', status:'Active', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P008', name:'Toyota Hilux Leaf Spring', cat:'Suspension', subcat:'Springs', brand:'Toyota', model:'Hilux 2015-2023', mfr:'Monroe', supplierId:'SUP002', origin:'Japan', serial:'SN-008', batch:'BT-005', shelf:'C1-R3', warranty:18, stock:2, minStock:4, cost:12000, price:17500, invoiceNo:'INV-005', pdate:'2024-03-10', notes:'Rear springs', status:'Low Stock', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P009', name:'Honda Civic Radiator', cat:'Cooling System', subcat:'Radiators', brand:'Honda', model:'Civic 2016-2021', mfr:'Denso', supplierId:'SUP002', origin:'Japan', serial:'SN-009', batch:'BT-005', shelf:'F1-R2', warranty:12, stock:14, minStock:5, cost:9500, price:14000, invoiceNo:'INV-005', pdate:'2024-03-15', notes:'Aluminum core', status:'Active', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P010', name:'Mehran Exhaust Pipe Assembly', cat:'Exhaust', subcat:'Pipes', brand:'Suzuki', model:'Mehran 1990-2019', mfr:'Genuine', supplierId:'SUP001', origin:'Pakistan', serial:'SN-010', batch:'BT-006', shelf:'G2-R1', warranty:6, stock:28, minStock:8, cost:2200, price:3200, invoiceNo:'INV-006', pdate:'2024-04-01', notes:'Complete assembly', status:'Active', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P011', name:'Corolla Alternator 100A', cat:'Electrical', subcat:'Charging', brand:'Toyota', model:'Corolla 2014-2021', mfr:'Denso', supplierId:'SUP002', origin:'Japan', serial:'SN-011', batch:'BT-006', shelf:'D2-R3', warranty:12, stock:9, minStock:5, cost:7500, price:11000, invoiceNo:'INV-006', pdate:'2024-04-05', notes:'100 Ampere', status:'Active', addedBy:'admin', addedAt:now.toISOString() },
+    { id:'P012', name:'Fortuner Fuel Pump Assembly', cat:'Fuel System', subcat:'Fuel Pumps', brand:'Toyota', model:'Fortuner 2016-2022', mfr:'Denso', supplierId:'SUP002', origin:'Japan', serial:'SN-012', batch:'BT-007', shelf:'H1-R1', warranty:12, stock:0, minStock:3, cost:18000, price:26000, invoiceNo:'INV-007', pdate:'2024-04-10', notes:'', status:'Out of Stock', addedBy:'admin', addedAt:now.toISOString() }
+  ];
+
+  // Generate sales history
+  const sales = [];
+  const saleItems = [
+    [{ partId:'P001', qty:2, unitPrice:3800 }],
+    [{ partId:'P003', qty:5, unitPrice:550 }, { partId:'P007', qty:1, unitPrice:1800 }],
+    [{ partId:'P006', qty:1, unitPrice:12000 }],
+    [{ partId:'P009', qty:1, unitPrice:14000 }, { partId:'P002', qty:2, unitPrice:1200 }],
+    [{ partId:'P010', qty:3, unitPrice:3200 }],
+    [{ partId:'P004', qty:1, unitPrice:21000 }],
+    [{ partId:'P011', qty:1, unitPrice:11000 }, { partId:'P001', qty:4, unitPrice:3800 }],
+    [{ partId:'P003', qty:10, unitPrice:520 }]
+  ];
+  const custIds = ['C001','C002','C003','walk-in'];
+  const payments = ['Cash','Bank Transfer','Card','Credit'];
+  for (let i=0; i<8; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i*4);
+    const items = saleItems[i];
+    const sub = items.reduce((s,it)=>s+it.qty*it.unitPrice,0);
+    const tax = Math.round(sub*0.17);
+    sales.push({
+      id:`INV-${String(1001+i).padStart(4,'0')}`,
+      customerId: custIds[i%4], date: d.toISOString().split('T')[0],
+      salesperson:'admin', items, subtotal:sub, discount:0, tax, total:sub+tax,
+      payment: payments[i%4], createdAt: d.toISOString(), createdBy:'admin'
+    });
+  }
+
+  const purchases = [
+    { id:'PO-0001', supplierId:'SUP001', date:'2024-01-15', items:[{partId:'P001',qty:50,unitCost:2800},{partId:'P003',qty:150,unitCost:350}], shipping:2000, discount:0, tax:17, status:'Paid', createdAt:new Date().toISOString(), createdBy:'admin' },
+    { id:'PO-0002', supplierId:'SUP002', date:'2024-02-10', items:[{partId:'P002',qty:20,unitCost:850},{partId:'P004',qty:10,unitCost:15000}], shipping:5000, discount:1000, tax:17, status:'Paid', createdAt:new Date().toISOString(), createdBy:'admin' },
+    { id:'PO-0003', supplierId:'SUP003', date:'2024-03-01', items:[{partId:'P006',qty:25,unitCost:8500},{partId:'P007',qty:40,unitCost:1200}], shipping:3000, discount:0, tax:17, status:'Pending', createdAt:new Date().toISOString(), createdBy:'admin' }
+  ];
+
+  const stockMovements = [
+    { id:'SM001', partId:'P001', type:'ADD', qty:+50, stockAfter:50, user:'admin', reason:'Initial stock', date: new Date(Date.now()-30*864e5).toISOString() },
+    { id:'SM002', partId:'P002', type:'ADD', qty:+20, stockAfter:20, user:'admin', reason:'Initial stock', date: new Date(Date.now()-29*864e5).toISOString() },
+    { id:'SM003', partId:'P001', type:'SALE', qty:-5, stockAfter:45, user:'admin', reason:'Sale INV-1001', date: new Date(Date.now()-24*864e5).toISOString() },
+    { id:'SM004', partId:'P002', type:'SALE', qty:-12, stockAfter:8, user:'admin', reason:'Sale INV-1004', date: new Date(Date.now()-12*864e5).toISOString() }
+  ];
+
+  const expenses = [
+    { id:'EX001', cat:'Rent', amount:80000, desc:'Monthly shop rent', date:'2024-05-01', addedBy:'admin' },
+    { id:'EX002', cat:'Utilities', amount:15000, desc:'Electricity & Water', date:'2024-05-05', addedBy:'admin' },
+    { id:'EX003', cat:'Salaries', amount:120000, desc:'May salaries - 3 staff', date:'2024-05-31', addedBy:'admin' },
+    { id:'EX004', cat:'Transport', amount:8000, desc:'Delivery & fuel', date:'2024-05-15', addedBy:'admin' },
+    { id:'EX005', cat:'Advertising', amount:12000, desc:'Social media ads', date:'2024-05-20', addedBy:'admin' }
+  ];
+
+  const auditLog = [
+    { id:'A001', ts:new Date().toISOString(), user:'admin', action:'LOGIN', target:'System', prev:'', newVal:'', reason:'User login' },
+    { id:'A002', ts:new Date(Date.now()-3600000).toISOString(), user:'admin', action:'PART_ADD', target:'P001 - Toyota Brake Pads', prev:'', newVal:'Stock:50,Cost:2800,Price:3800', reason:'New inventory' },
+    { id:'A003', ts:new Date(Date.now()-7200000).toISOString(), user:'admin', action:'SALE_CREATE', target:'INV-1001', prev:'', newVal:'Total:PKR 9028', reason:'Sale' },
+    { id:'A004', ts:new Date(Date.now()-10800000).toISOString(), user:'manager', action:'STOCK_ADD', target:'P003 - Oil Filter', prev:'110', newVal:'120', reason:'Restock' }
+  ];
+
+  const backups = [];
+
+  DB.set('users', users);
+  DB.set('suppliers', suppliers);
+  DB.set('customers', customers);
+  DB.set('parts', parts);
+  DB.set('sales', sales);
+  DB.set('purchases', purchases);
+  DB.set('stockMovements', stockMovements);
+  DB.set('expenses', expenses);
+  DB.set('auditLog', auditLog);
+  DB.set('backups', backups);
+  DB.set('settings', { bizName:'Lotus Auto Parts', address:'Karachi, Pakistan', phone:'+92-21-XXXXXXX', email:'info@lotusauto.pk', currency:'PKR', taxRate:17, lowStockThreshold:10, criticalStockThreshold:3 });
+  DB.set('nextIds', { part:13, sale:1009, po:4, customer:4, supplier:4, expense:6, audit:5, movement:5 });
+  DB.set('initialized', true);
+}
+
+// ─── HELPERS ──────────────────────────────────
+function fmt(n) { return 'PKR ' + Number(n||0).toLocaleString('en-PK',{minimumFractionDigits:0,maximumFractionDigits:0}); }
+function fmtNum(n) { return Number(n||0).toLocaleString(); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function nowISO() { return new Date().toISOString(); }
+
+function nextId(type) {
+  const ids = DB.get('nextIds') || {};
+  ids[type] = (ids[type]||1) + 1;
+  DB.set('nextIds', ids);
+  return ids[type];
+}
+
+function genId(prefix, type) {
+  const n = nextId(type);
+  if (prefix==='INV') return `INV-${String(n).padStart(4,'0')}`;
+  if (prefix==='PO') return `PO-${String(n).padStart(4,'0')}`;
+  if (prefix==='P') return `P${String(n).padStart(3,'0')}`;
+  if (prefix==='C') return `C${String(n).padStart(3,'0')}`;
+  if (prefix==='SUP') return `SUP${String(n).padStart(3,'0')}`;
+  if (prefix==='EX') return `EX${String(n).padStart(3,'0')}`;
+  if (prefix==='A') return `A${String(n).padStart(3,'0')}`;
+  if (prefix==='SM') return `SM${String(n).padStart(3,'0')}`;
+  return `${prefix}${n}`;
+}
+
+function notify(msg, type='success') {
+  const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+  const c = document.getElementById('notif-container');
+  const el = document.createElement('div');
+  el.className = `notif notif-${type}`;
+  el.innerHTML = `<span class="notif-icon">${icons[type]||'ℹ️'}</span><span class="notif-msg">${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(()=>{ el.classList.add('fade-out'); setTimeout(()=>el.remove(),300); }, 3500);
+}
+
+function addAudit(action, target, prev='', newVal='', reason='') {
+  const logs = DB.get('auditLog') || [];
+  logs.unshift({ id:genId('A','audit'), ts:nowISO(), user:STATE.currentUser?.username||'system', action, target, prev:String(prev), newVal:String(newVal), reason });
+  DB.set('auditLog', logs);
+}
+
+function getPart(id) { return (DB.get('parts')||[]).find(p=>p.id===id); }
+function getCustomer(id) { return (DB.get('customers')||[]).find(c=>c.id===id); }
+function getSupplier(id) { return (DB.get('suppliers')||[]).find(s=>s.id===id); }
+
+function stockStatus(part) {
+  if (part.stock <= 0) return '<span class="badge badge-danger">Out of Stock</span>';
+  const s = DB.get('settings') || {};
+  if (part.stock <= (s.criticalStockThreshold||3)) return '<span class="badge badge-danger">Critical</span>';
+  if (part.stock <= (part.minStock||10)) return '<span class="badge badge-warning">Low Stock</span>';
+  return '<span class="badge badge-success">In Stock</span>';
+}
+
+// ─── AUTH ─────────────────────────────────────
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const users = DB.get('users') || [];
+  const user = users.find(x=>x.username===u && x.password===p && x.active);
+  if (!user) { document.getElementById('login-error').style.display='block'; return; }
+
+  user.lastLogin = nowISO();
+  DB.set('users', users);
+  STATE.currentUser = user;
+
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  document.getElementById('user-display').textContent = user.name.split(' ')[0];
+  document.getElementById('user-role-display').textContent = user.role;
+  document.getElementById('user-avatar').textContent = user.name[0].toUpperCase();
+  document.getElementById('login-error').style.display='none';
+
+  addAudit('LOGIN','System','','',`${user.name} logged in`);
+  initApp();
+}
+
+function logout() {
+  addAudit('LOGOUT','System','','',`${STATE.currentUser?.name} logged out`);
+  STATE.currentUser = null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+}
+
+// ─── LAYOUT ───────────────────────────────────
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+function toggleTheme() {
+  STATE.darkMode = !STATE.darkMode;
+  document.body.classList.toggle('light-mode', !STATE.darkMode);
+  document.getElementById('theme-btn').textContent = STATE.darkMode ? '🌙' : '☀️';
+}
+function showPage(id, navEl) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  // Render page
+  const renders = {
+    'dashboard': renderDashboard, 'inventory': renderInventory,
+    'stock-movement': renderMovements, 'low-stock': renderLowStock,
+    'purchases': renderPurchases, 'sales': renderSales,
+    'price-engine': renderPriceEngine, 'customers': renderCustomers,
+    'suppliers': renderSuppliers, 'profit': renderProfit,
+    'expenses': renderExpenses, 'reports': ()=>{},
+    'audit': renderAudit, 'users': renderUsers,
+    'backup': renderBackup, 'settings': ()=>{}
+  };
+  renders[id]?.();
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  // Pre-fill defaults
+  if (id==='modal-inv') {
+    document.getElementById('inv-modal-title').textContent='Add New Part';
+    document.getElementById('i-pdate').value = today();
+    populateSupplierSelects();
+  }
+  if (id==='modal-sale') {
+    document.getElementById('sale-date').value = today();
+    document.getElementById('sale-items').innerHTML = '';
+    document.getElementById('sale-person').value = STATE.currentUser?.name||'';
+    populateCustomerSelect();
+    addSaleItem();
+    calcSaleTotal();
+  }
+  if (id==='modal-po') {
+    document.getElementById('po-date').value = today();
+    document.getElementById('po-items').innerHTML='';
+    populateSupplierSelects();
+    addPOItem();
+    calcPOTotal();
+  }
+  if (id==='modal-expense') document.getElementById('exp-date').value=today();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Click outside to close
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) {
+    e.target.classList.remove('open');
+  }
+});
+
+// ─── TABS ─────────────────────────────────────
+function switchTab(prefix, id, el) {
+  const modal = el.closest('.modal-body') || el.closest('.card-body');
+  modal.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  modal.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(`${prefix}-tab-${id}`)?.classList.add('active');
+}
+
+// ─── CHARTS ───────────────────────────────────
+function destroyChart(id) {
+  if (STATE.chartInstances[id]) { STATE.chartInstances[id].destroy(); delete STATE.chartInstances[id]; }
+}
+function makeChart(id, type, labels, datasets, opts={}) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  const isDark = STATE.darkMode;
+  const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const textColor = isDark ? '#8b9dc3' : '#4a5a7a';
+  STATE.chartInstances[id] = new Chart(ctx, {
+    type, data:{ labels, datasets },
+    options: {
+      responsive:true, maintainAspectRatio:true,
+      plugins:{ legend:{ labels:{ color:textColor, font:{size:11}, boxWidth:10 } } },
+      scales: type==='pie'||type==='doughnut' ? {} : {
+        x:{ grid:{color:gridColor}, ticks:{color:textColor, font:{size:11}} },
+        y:{ grid:{color:gridColor}, ticks:{color:textColor, font:{size:11}} }
+      },
+      ...opts
+    }
+  });
+}
+
+// ─── GLOBAL SEARCH ────────────────────────────
+function globalSearch(q) {
+  const box = document.getElementById('search-results');
+  if (!q || q.length < 2) { box.classList.remove('show'); return; }
+  q = q.toLowerCase();
+  const results = [];
+  (DB.get('parts')||[]).forEach(p=>{ if(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q)) results.push({type:'Part',name:`${p.id} — ${p.name}`,onclick:`openPartDetail('${p.id}')`}); });
+  (DB.get('customers')||[]).forEach(c=>{ if(c.name.toLowerCase().includes(q)||c.phone.includes(q)) results.push({type:'Customer',name:c.name,onclick:`showPage('customers',null)`}); });
+  (DB.get('suppliers')||[]).forEach(s=>{ if(s.name.toLowerCase().includes(q)) results.push({type:'Supplier',name:s.name,onclick:`showPage('suppliers',null)`}); });
+  (DB.get('sales')||[]).forEach(s=>{ if(s.id.toLowerCase().includes(q)) results.push({type:'Invoice',name:s.id,onclick:`showPage('sales',null)`}); });
+  if (!results.length) { box.classList.remove('show'); return; }
+  box.innerHTML = results.slice(0,8).map(r=>`<div class="sr-item" onclick="${r.onclick};document.getElementById('search-results').classList.remove('show')"><div class="sr-item-type">${r.type}</div><div class="sr-item-name">${r.name}</div></div>`).join('');
+  box.classList.add('show');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) document.getElementById('search-results').classList.remove('show'); });
+
+// ─── DASHBOARD ────────────────────────────────
+function renderDashboard() {
+  // DateTime
+  const el = document.getElementById('dash-datetime');
+  if (el) el.textContent = new Date().toLocaleDateString('en-PK',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  const parts = DB.get('parts')||[];
+  const sales = DB.get('sales')||[];
+  const expenses = DB.get('expenses')||[];
+  const purchases = DB.get('purchases')||[];
+  const settings = DB.get('settings')||{};
+
+  const todayStr = today();
+  const thisMonth = todayStr.slice(0,7);
+
+  const todaySales = sales.filter(s=>s.date===todayStr);
+  const monthSales = sales.filter(s=>s.date.startsWith(thisMonth));
+  const totalRevenue = sales.reduce((s,x)=>s+x.total,0);
+  const todayRevenue = todaySales.reduce((s,x)=>s+x.total,0);
+  const monthRevenue = monthSales.reduce((s,x)=>s+x.total,0);
+  const invValue = parts.reduce((s,p)=>s+p.cost*p.stock,0);
+  const totalExpenses = expenses.reduce((s,e)=>s+e.amount,0);
+  const creditSales = sales.filter(s=>s.payment==='Credit').reduce((s,x)=>s+x.total,0);
+
+  // Gross profit
+  const totalCost = sales.reduce((s,sale)=> s + sale.items.reduce((ss,it)=>{ const pt=getPart(it.partId); return ss+(pt?pt.cost*it.qty:0); },0), 0);
+  const grossProfit = totalRevenue - totalCost;
+  const monthCost = monthSales.reduce((s,sale)=>s+sale.items.reduce((ss,it)=>{const pt=getPart(it.partId);return ss+(pt?pt.cost*it.qty:0);},0),0);
+  const monthProfit = monthRevenue - monthCost;
+
+  const lowStockParts = parts.filter(p=>p.stock<=p.minStock && p.stock>0);
+  const outOfStock = parts.filter(p=>p.stock<=0);
+
+  // Update badge
+  const badgeCount = lowStockParts.length + outOfStock.length;
+  document.getElementById('low-stock-count').textContent = badgeCount;
+  const hdrBadge = document.getElementById('hdr-badge');
+  hdrBadge.style.display = badgeCount > 0 ? 'block' : 'none';
+
+  // Stats
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card" style="--c1:#10b981;--c2:#059669">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">Today's Revenue</div>
+      <div class="stat-value">${fmt(todayRevenue)}</div>
+      <div class="stat-change text-success">📈 ${todaySales.length} invoices today</div>
+    </div>
+    <div class="stat-card" style="--c1:#3b82f6;--c2:#2563eb">
+      <div class="stat-icon">📆</div>
+      <div class="stat-label">Monthly Revenue</div>
+      <div class="stat-value">${fmt(monthRevenue)}</div>
+      <div class="stat-change text-accent">${fmt(monthProfit)} profit</div>
+    </div>
+    <div class="stat-card" style="--c1:#e8b84b;--c2:#c9952e">
+      <div class="stat-icon">📦</div>
+      <div class="stat-label">Inventory Value</div>
+      <div class="stat-value">${fmt(invValue)}</div>
+      <div class="stat-change text-muted">${parts.length} SKUs tracked</div>
+    </div>
+    <div class="stat-card" style="--c1:#8b5cf6;--c2:#7c3aed">
+      <div class="stat-icon">📈</div>
+      <div class="stat-label">Total Gross Profit</div>
+      <div class="stat-value">${fmt(grossProfit)}</div>
+      <div class="stat-change text-success">All time</div>
+    </div>
+    <div class="stat-card" style="--c1:#ef4444;--c2:#dc2626">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-label">Low Stock Items</div>
+      <div class="stat-value">${lowStockParts.length}</div>
+      <div class="stat-change text-danger">${outOfStock.length} out of stock</div>
+    </div>
+    <div class="stat-card" style="--c1:#f59e0b;--c2:#d97706">
+      <div class="stat-icon">📊</div>
+      <div class="stat-label">Total Invoices</div>
+      <div class="stat-value">${sales.length}</div>
+      <div class="stat-change text-warning">${fmt(creditSales)} credit outstanding</div>
+    </div>
+  `;
+
+  // Revenue chart — last 6 months
+  const months = [];
+  const revenueData = [];
+  const profitData = [];
+  for (let i=5; i>=0; i--) {
+    const d = new Date(); d.setMonth(d.getMonth()-i);
+    const mm = d.toISOString().slice(0,7);
+    months.push(d.toLocaleDateString('en-US',{month:'short',year:'2-digit'}));
+    const mSales = sales.filter(s=>s.date.startsWith(mm));
+    const mRev = mSales.reduce((s,x)=>s+x.total,0);
+    const mCost = mSales.reduce((s,sale)=>s+sale.items.reduce((ss,it)=>{const pt=getPart(it.partId);return ss+(pt?pt.cost*it.qty:0);},0),0);
+    revenueData.push(mRev);
+    profitData.push(mRev-mCost);
+  }
+  setTimeout(()=>{
+    makeChart('chart-revenue','bar',months,[
+      { label:'Revenue', data:revenueData, backgroundColor:'rgba(59,130,246,0.7)', borderRadius:4 },
+      { label:'Profit', data:profitData, backgroundColor:'rgba(232,184,75,0.7)', borderRadius:4 }
+    ]);
+
+    // Category donut
+    const catMap = {};
+    parts.forEach(p=>{ catMap[p.cat]=(catMap[p.cat]||0)+p.cost*p.stock; });
+    const catLabels = Object.keys(catMap);
+    const catData = catLabels.map(k=>catMap[k]);
+    const palette = ['#3b82f6','#e8b84b','#10b981','#ef4444','#8b5cf6','#f59e0b','#06b6d4','#ec4899','#84cc16','#f97316'];
+    makeChart('chart-category','doughnut',catLabels,[{ data:catData, backgroundColor:palette.slice(0,catLabels.length), borderWidth:0 }]);
+
+    // Inventory value bar
+    makeChart('chart-inv-value','bar',catLabels,[{ label:'Value (PKR)', data:catData, backgroundColor:palette.slice(0,catLabels.length), borderRadius:4 }]);
+  },100);
+
+  // Low stock widget
+  const lsEl = document.getElementById('dash-low-stock');
+  if (lsEl) lsEl.innerHTML = lowStockParts.slice(0,5).map(p=>`
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:13px;font-weight:600">${p.name}</div><div style="font-size:11px;color:var(--text-muted)">${p.id}</div></div>
+      <span class="badge badge-warning">${p.stock} left</span>
+    </div>
+  `).join('') || '<div class="text-muted" style="padding:16px 0;font-size:13px">✅ All stock levels OK</div>';
+
+  // Activity
+  const auditLog = (DB.get('auditLog')||[]).slice(0,6);
+  const actEl = document.getElementById('dash-activity');
+  if (actEl) actEl.innerHTML = auditLog.map(a=>`
+    <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="font-size:12px;font-weight:600;color:var(--text-primary)">${a.action.replace(/_/g,' ')}</div>
+      <div style="font-size:11px;color:var(--text-muted)">${a.target} • ${a.user}</div>
+    </div>
+  `).join('');
+
+  // Top selling parts
+  const partSales = {};
+  sales.forEach(sale=>sale.items.forEach(it=>{ partSales[it.partId]=(partSales[it.partId]||0)+it.qty; }));
+  const topParts = Object.entries(partSales).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const tpEl = document.getElementById('dash-top-parts');
+  if (tpEl) tpEl.innerHTML = topParts.map(([pid,qty])=>{
+    const p = getPart(pid);
+    return p ? `<div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between"><div style="font-size:12px;font-weight:600">${p.name}</div><span class="badge badge-accent">${qty} sold</span></div>` : '';
+  }).join('');
+
+  // Recent sales
+  const rsEl = document.getElementById('dash-recent-sales');
+  if (rsEl) rsEl.innerHTML = sales.slice(0,6).map(s=>{
+    const cust = s.customerId==='walk-in' ? 'Walk-in' : (getCustomer(s.customerId)?.name||s.customerId);
+    const statusBadge = s.payment==='Credit' ? '<span class="badge badge-warning">Credit</span>' : '<span class="badge badge-success">Paid</span>';
+    return `<tr><td class="mono">${s.id}</td><td>${cust}</td><td class="text-accent fw-bold">${fmt(s.total)}</td><td>${statusBadge}</td></tr>`;
+  }).join('');
+}
+
+// ─── INVENTORY ────────────────────────────────
+let editingPartId = null;
+function renderInventory() {
+  const parts = DB.get('parts')||[];
+  const cats = [...new Set(parts.map(p=>p.cat))];
+  const catSel = document.getElementById('inv-filter-cat');
+  const existingCats = Array.from(catSel.options).slice(1).map(o=>o.value);
+  cats.forEach(c=>{ if(!existingCats.includes(c)){ const o=document.createElement('option'); o.value=o.textContent=c; catSel.appendChild(o); } });
+
+  const filterCat = catSel.value;
+  const filterStatus = document.getElementById('inv-filter-status').value;
+
+  let filtered = parts;
+  if (filterCat) filtered = filtered.filter(p=>p.cat===filterCat);
+  if (filterStatus) {
+    filtered = filtered.filter(p=>{
+      if (filterStatus==='Out of Stock') return p.stock<=0;
+      if (filterStatus==='Low Stock') return p.stock>0 && p.stock<=p.minStock;
+      if (filterStatus==='Active') return p.stock>p.minStock;
+      if (filterStatus==='Archived') return p.status==='Archived';
+      return true;
+    });
+  }
+
+  document.getElementById('inv-count-sub').textContent = `${filtered.length} of ${parts.length} parts • Total value: ${fmt(parts.reduce((s,p)=>s+p.cost*p.stock,0))}`;
+
+  document.getElementById('inventory-table').innerHTML = filtered.map(p=>`
+    <tr>
+      <td class="mono">${p.id}</td>
+      <td><div style="font-weight:600">${p.name}</div><div style="font-size:11px;color:var(--text-muted)">${p.brand} ${p.model}</div></td>
+      <td>${p.cat}</td>
+      <td>${p.brand}</td>
+      <td><span style="font-size:15px;font-weight:700;${p.stock<=0?'color:var(--danger)':p.stock<=p.minStock?'color:var(--warning)':'color:var(--success)'}">${p.stock}</span></td>
+      <td class="mono">${fmt(p.cost)}</td>
+      <td class="mono text-accent">${fmt(p.price)}</td>
+      <td class="mono">${fmt(p.cost*p.stock)}</td>
+      <td>${stockStatus(p)}</td>
+      <td>
+        <div class="flex" style="gap:4px">
+          <button class="btn btn-xs btn-secondary" onclick="openPartDetail('${p.id}')">👁</button>
+          <button class="btn btn-xs btn-secondary" onclick="editPart('${p.id}')">✏️</button>
+          <button class="btn btn-xs btn-danger" onclick="deletePart('${p.id}')">🗑</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="10"><div class="empty-state"><div class="ei">📦</div><p>No parts found</p></div></td></tr>';
+}
+
+function populateSupplierSelects() {
+  const suppliers = DB.get('suppliers')||[];
+  ['i-supplier','po-supplier'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cur = el.value;
+    el.innerHTML = `<option value="">-- Select --</option>` + suppliers.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+    if (cur) el.value = cur;
+  });
+}
+
+function populateCustomerSelect() {
+  const el = document.getElementById('sale-customer');
+  if (!el) return;
+  const customers = DB.get('customers')||[];
+  el.innerHTML = `<option value="">-- Select Customer --</option><option value="walk-in">Walk-in Customer</option>` +
+    customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function savePart() {
+  const name = document.getElementById('i-name').value.trim();
+  const cost = parseFloat(document.getElementById('i-cost').value)||0;
+  const price = parseFloat(document.getElementById('i-price').value)||0;
+  if (!name) { notify('Part name is required','error'); return; }
+  if (cost<=0) { notify('Cost price is required','error'); return; }
+  if (price<=0) { notify('Selling price is required','error'); return; }
+
+  const parts = DB.get('parts')||[];
+  const stock = parseInt(document.getElementById('i-stock').value)||0;
+
+  if (editingPartId) {
+    const idx = parts.findIndex(p=>p.id===editingPartId);
+    if (idx>=0) {
+      const old = parts[idx];
+      parts[idx] = { ...old, name, cat:document.getElementById('i-cat').value, subcat:document.getElementById('i-subcat').value, brand:document.getElementById('i-brand').value, model:document.getElementById('i-model').value, mfr:document.getElementById('i-mfr').value, supplierId:document.getElementById('i-supplier').value, origin:document.getElementById('i-origin').value, serial:document.getElementById('i-serial').value, batch:document.getElementById('i-batch').value, shelf:document.getElementById('i-shelf').value, warranty:parseInt(document.getElementById('i-warranty').value)||0, minStock:parseInt(document.getElementById('i-min-stock').value)||10, cost, price, invoiceNo:document.getElementById('i-invoice').value, pdate:document.getElementById('i-pdate').value, notes:document.getElementById('i-notes').value, status:stock>0?'Active':'Out of Stock' };
+      addAudit('PART_EDIT',`${editingPartId} - ${name}`,`Cost:${old.cost},Price:${old.price}`,`Cost:${cost},Price:${price}`,'Part updated');
+      notify(`${name} updated successfully`);
+    }
+    editingPartId = null;
+  } else {
+    const id = genId('P','part');
+    const newPart = { id:`P${String(parseInt(id.replace('P',''))).padStart(3,'0')}`, name, cat:document.getElementById('i-cat').value, subcat:document.getElementById('i-subcat').value, brand:document.getElementById('i-brand').value, model:document.getElementById('i-model').value, mfr:document.getElementById('i-mfr').value, supplierId:document.getElementById('i-supplier').value, origin:document.getElementById('i-origin').value, serial:document.getElementById('i-serial').value, batch:document.getElementById('i-batch').value, shelf:document.getElementById('i-shelf').value, warranty:parseInt(document.getElementById('i-warranty').value)||0, stock, minStock:parseInt(document.getElementById('i-min-stock').value)||10, cost, price, invoiceNo:document.getElementById('i-invoice').value, pdate:document.getElementById('i-pdate').value, notes:document.getElementById('i-notes').value, status:stock>0?'Active':'Out of Stock', addedBy:STATE.currentUser?.username, addedAt:nowISO() };
+    parts.push(newPart);
+    // Record movement
+    if (stock>0) {
+      const mvs = DB.get('stockMovements')||[];
+      mvs.push({ id:genId('SM','movement'), partId:newPart.id, type:'ADD', qty:+stock, stockAfter:stock, user:STATE.currentUser?.username||'admin', reason:'Initial stock', date:nowISO() });
+      DB.set('stockMovements',mvs);
+    }
+    addAudit('PART_ADD',`${newPart.id} - ${name}`,'',`Stock:${stock},Cost:${cost},Price:${price}`,'New part added');
+    notify(`${name} added to inventory!`);
+  }
+  DB.set('parts', parts);
+  closeModal('modal-inv');
+  renderInventory();
+  renderDashboard();
+  updateLowStockCount();
+}
+
+function editPart(id) {
+  const p = getPart(id);
+  if (!p) return;
+  editingPartId = id;
+  document.getElementById('inv-modal-title').textContent = 'Edit Part';
+  const fields = { 'i-name':p.name,'i-cat':p.cat,'i-subcat':p.subcat,'i-brand':p.brand,'i-model':p.model,'i-mfr':p.mfr,'i-origin':p.origin,'i-serial':p.serial,'i-batch':p.batch,'i-shelf':p.shelf,'i-warranty':p.warranty,'i-stock':p.stock,'i-min-stock':p.minStock,'i-cost':p.cost,'i-price':p.price,'i-invoice':p.invoiceNo,'i-pdate':p.pdate,'i-notes':p.notes };
+  populateSupplierSelects();
+  Object.entries(fields).forEach(([k,v])=>{ const el=document.getElementById(k); if(el) el.value=v||''; });
+  setTimeout(()=>{ const s=document.getElementById('i-supplier'); if(s) s.value=p.supplierId||''; },50);
+  openModal('modal-inv');
+}
+
+function deletePart(id) {
+  if (!confirm('Delete this part? This cannot be undone.')) return;
+  const parts = DB.get('parts')||[];
+  const p = parts.find(x=>x.id===id);
+  DB.set('parts', parts.filter(x=>x.id!==id));
+  addAudit('PART_DELETE',`${id} - ${p?.name||''}`,`Stock:${p?.stock},Cost:${p?.cost}`,'','Part deleted');
+  notify('Part deleted','warn');
+  renderInventory();
+  renderDashboard();
+}
+
+function exportInventoryCSV() {
+  const parts = DB.get('parts')||[];
+  const headers = ['ID','Name','Category','Brand','Model','Stock','Cost','Price','Value','Status'];
+  const rows = parts.map(p=>[p.id,`"${p.name}"`,p.cat,p.brand,p.model,p.stock,p.cost,p.price,p.cost*p.stock,p.status]);
+  downloadCSV('inventory', headers, rows);
+}
+
+// ─── PART DETAIL ──────────────────────────────
+function openPartDetail(id) {
+  const p = getPart(id);
+  if (!p) return;
+  const sup = getSupplier(p.supplierId);
+  const sales = DB.get('sales')||[];
+  const movements = DB.get('stockMovements')||[];
+  const auditLog = DB.get('auditLog')||[];
+
+  document.getElementById('pd-title').textContent = `${p.name} (${p.id})`;
+
+  // Info tab
+  document.getElementById('pd-tab-info').innerHTML = `
+    <div class="grid-2" style="margin-bottom:20px">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Part Information</div>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="detail-label">Part ID</div><div class="detail-value mono">${p.id}</div></div>
+          <div class="detail-item"><div class="detail-label">Category</div><div class="detail-value">${p.cat}</div></div>
+          <div class="detail-item"><div class="detail-label">Brand</div><div class="detail-value">${p.brand}</div></div>
+          <div class="detail-item"><div class="detail-label">Model</div><div class="detail-value">${p.model}</div></div>
+          <div class="detail-item"><div class="detail-label">Manufacturer</div><div class="detail-value">${p.mfr||'—'}</div></div>
+          <div class="detail-item"><div class="detail-label">Origin</div><div class="detail-value">${p.origin||'—'}</div></div>
+          <div class="detail-item"><div class="detail-label">Serial #</div><div class="detail-value mono">${p.serial||'—'}</div></div>
+          <div class="detail-item"><div class="detail-label">Batch #</div><div class="detail-value mono">${p.batch||'—'}</div></div>
+          <div class="detail-item"><div class="detail-label">Shelf</div><div class="detail-value">${p.shelf||'—'}</div></div>
+          <div class="detail-item"><div class="detail-label">Warranty</div><div class="detail-value">${p.warranty} months</div></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Financial Summary</div>
+        <div style="background:var(--bg-input);border-radius:var(--radius);padding:16px;margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="text-muted">Cost Price</span><span class="fw-bold">${fmt(p.cost)}</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="text-muted">Selling Price</span><span class="fw-bold text-accent">${fmt(p.price)}</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="text-muted">Margin</span><span class="fw-bold text-success">${((p.price-p.cost)/p.cost*100).toFixed(1)}%</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="text-muted">Profit/Unit</span><span class="fw-bold text-success">${fmt(p.price-p.cost)}</span></div>
+          <div class="divider"></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="text-muted">Current Stock</span><span class="fw-bold" style="${p.stock<=p.minStock?'color:var(--warning)':''}">${p.stock} units</span></div>
+          <div style="display:flex;justify-content:space-between"><span class="text-muted">Inventory Value</span><span class="fw-bold">${fmt(p.cost*p.stock)}</span></div>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Supplier</div>
+        ${sup ? `<div style="background:var(--bg-input);border-radius:var(--radius);padding:12px"><div style="font-weight:600">${sup.name}</div><div style="font-size:12px;color:var(--text-muted)">${sup.phone} • ${sup.email}</div></div>` : '<div class="text-muted">No supplier assigned</div>'}
+      </div>
+    </div>
+    ${p.notes ? `<div class="alert alert-info"><span>📝</span><span>${p.notes}</span></div>` : ''}
+  `;
+
+  // Stock history
+  const partMvs = movements.filter(m=>m.partId===id);
+  document.getElementById('pd-tab-stock').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Type</th><th>Qty Change</th><th>Stock After</th><th>User</th><th>Reason</th></tr></thead>
+      <tbody>${partMvs.map(m=>`<tr><td>${m.date?.split('T')[0]||'—'}</td><td><span class="badge ${m.type==='ADD'?'badge-success':m.type==='SALE'?'badge-info':'badge-danger'}">${m.type}</span></td><td class="fw-bold ${m.qty>0?'text-success':'text-danger'}">${m.qty>0?'+':''}${m.qty}</td><td>${m.stockAfter}</td><td>${m.user}</td><td>${m.reason}</td></tr>`).join('') || '<tr><td colspan="6"><div class="empty-state"><div class="ei">📦</div><p>No stock movements</p></div></td></tr>'}</tbody>
+    </table></div>
+  `;
+
+  // Sales history
+  const partSales = [];
+  sales.forEach(s=>s.items.forEach(it=>{ if(it.partId===id) partSales.push({...it, saleId:s.id, date:s.date, customer:s.customerId==='walk-in'?'Walk-in':getCustomer(s.customerId)?.name||s.customerId}); }));
+  document.getElementById('pd-tab-sales').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
+      <tbody>${partSales.map(s=>`<tr><td class="mono">${s.saleId}</td><td>${s.date}</td><td>${s.customer}</td><td>${s.qty}</td><td>${fmt(s.unitPrice)}</td><td class="text-accent fw-bold">${fmt(s.qty*s.unitPrice)}</td></tr>`).join('') || '<tr><td colspan="6"><div class="empty-state"><div class="ei">💳</div><p>No sales yet</p></div></td></tr>'}</tbody>
+    </table></div>
+  `;
+
+  // Profit
+  const totalSold = partSales.reduce((s,x)=>s+x.qty,0);
+  const totalRevenue = partSales.reduce((s,x)=>s+x.qty*x.unitPrice,0);
+  const totalInvest = totalSold * p.cost;
+  const grossProfit = totalRevenue - totalInvest;
+  const roi = totalInvest > 0 ? (grossProfit/totalInvest*100).toFixed(1) : 0;
+  document.getElementById('pd-tab-profit').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card" style="--c1:#3b82f6;--c2:#2563eb"><div class="stat-label">Units Sold</div><div class="stat-value">${totalSold}</div></div>
+      <div class="stat-card" style="--c1:#8b5cf6;--c2:#7c3aed"><div class="stat-label">Investment</div><div class="stat-value" style="font-size:18px">${fmt(totalInvest)}</div></div>
+      <div class="stat-card" style="--c1:#10b981;--c2:#059669"><div class="stat-label">Revenue</div><div class="stat-value" style="font-size:18px">${fmt(totalRevenue)}</div></div>
+      <div class="stat-card" style="--c1:#e8b84b;--c2:#c9952e"><div class="stat-label">Gross Profit</div><div class="stat-value" style="font-size:18px">${fmt(grossProfit)}</div></div>
+      <div class="stat-card" style="--c1:#ef4444;--c2:#dc2626"><div class="stat-label">ROI</div><div class="stat-value">${roi}%</div></div>
+      <div class="stat-card" style="--c1:#f59e0b;--c2:#d97706"><div class="stat-label">Margin</div><div class="stat-value">${((p.price-p.cost)/p.cost*100).toFixed(1)}%</div></div>
+    </div>
+  `;
+
+  // Audit
+  const partAudit = auditLog.filter(a=>a.target.includes(id)||a.target.includes(p.name));
+  document.getElementById('pd-tab-audit').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+      <tbody>${partAudit.map(a=>`<tr><td style="font-size:12px">${new Date(a.ts).toLocaleString()}</td><td>${a.user}</td><td><span class="badge ${a.action.includes('ADD')?'badge-success':a.action.includes('DELETE')?'badge-danger':'badge-info'}">${a.action}</span></td><td style="font-size:12px">${a.reason}</td></tr>`).join('') || '<tr><td colspan="4"><div class="empty-state"><div class="ei">🔍</div><p>No audit records</p></div></td></tr>'}</tbody>
+    </table></div>
+  `;
+
+  openModal('modal-part-detail');
+}
+
+// ─── STOCK MOVEMENT ───────────────────────────
+function renderMovements() {
+  const mvs = (DB.get('stockMovements')||[]).slice().reverse();
+  document.getElementById('movement-table').innerHTML = mvs.map(m=>{
+    const p = getPart(m.partId);
+    return `<tr>
+      <td style="font-size:12px">${new Date(m.date).toLocaleString()}</td>
+      <td><div class="fw-bold">${p?.name||m.partId}</div></td>
+      <td><span class="badge ${m.type==='ADD'?'badge-success':m.type==='SALE'?'badge-info':m.type==='DAMAGE'?'badge-danger':'badge-warning'}">${m.type}</span></td>
+      <td class="fw-bold ${m.qty>0?'text-success':'text-danger'}">${m.qty>0?'+':''}${m.qty}</td>
+      <td>${m.stockAfter}</td>
+      <td>${m.user}</td>
+      <td>${m.reason}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7"><div class="empty-state"><div class="ei">🔄</div><p>No movements yet</p></div></td></tr>';
+}
+
+function openStockAdj(type) {
+  STATE.adjType = type;
+  const titles = { add:'Add Stock', remove:'Remove Stock', damage:'Mark as Damaged' };
+  document.getElementById('stock-adj-title').textContent = titles[type];
+  document.getElementById('adj-btn').textContent = type==='add'?'Add Stock':type==='remove'?'Remove Stock':'Mark Damaged';
+  document.getElementById('adj-btn').className = `btn ${type==='add'?'btn-success':type==='remove'?'btn-secondary':'btn-danger'}`;
+  // Populate part select
+  const parts = DB.get('parts')||[];
+  document.getElementById('adj-part').innerHTML = `<option value="">-- Select Part --</option>` + parts.map(p=>`<option value="${p.id}">${p.name} (Stock: ${p.stock})</option>`).join('');
+  document.getElementById('adj-qty').value = 1;
+  document.getElementById('adj-reason').value = '';
+  openModal('modal-stock-adj');
+}
+
+function saveStockAdj() {
+  const partId = document.getElementById('adj-part').value;
+  const qty = parseInt(document.getElementById('adj-qty').value)||0;
+  const reason = document.getElementById('adj-reason').value.trim();
+  if (!partId) { notify('Select a part','error'); return; }
+  if (qty<=0) { notify('Quantity must be > 0','error'); return; }
+  if (!reason) { notify('Please enter a reason','error'); return; }
+
+  const parts = DB.get('parts')||[];
+  const idx = parts.findIndex(p=>p.id===partId);
+  if (idx<0) return;
+
+  const p = parts[idx];
+  const delta = STATE.adjType==='add' ? +qty : -qty;
+
+  if (STATE.adjType!=='add' && p.stock < qty) { notify('Insufficient stock','error'); return; }
+
+  const stockBefore = p.stock;
+  parts[idx].stock = Math.max(0, p.stock + delta);
+  parts[idx].status = parts[idx].stock<=0?'Out of Stock':parts[idx].stock<=parts[idx].minStock?'Low Stock':'Active';
+  DB.set('parts', parts);
+
+  const mvs = DB.get('stockMovements')||[];
+  mvs.push({ id:genId('SM','movement'), partId, type:STATE.adjType==='add'?'ADD':STATE.adjType==='damage'?'DAMAGE':'REMOVE', qty:delta, stockAfter:parts[idx].stock, user:STATE.currentUser?.username||'admin', reason, date:nowISO() });
+  DB.set('stockMovements', mvs);
+
+  addAudit(STATE.adjType==='add'?'STOCK_ADD':'STOCK_REMOVE', `${partId} - ${p.name}`, stockBefore, parts[idx].stock, reason);
+  notify(`Stock ${STATE.adjType==='add'?'added':'adjusted'} successfully!`);
+  closeModal('modal-stock-adj');
+  renderMovements();
+  updateLowStockCount();
+}
+
+function updateLowStockCount() {
+  const parts = DB.get('parts')||[];
+  const count = parts.filter(p=>p.stock<=p.minStock).length;
+  document.getElementById('low-stock-count').textContent = count;
+}
+
+// ─── LOW STOCK ────────────────────────────────
+function renderLowStock() {
+  const parts = DB.get('parts')||[];
+  const settings = DB.get('settings')||{};
+  const critical = parts.filter(p=>p.stock<=0||(p.stock<=(settings.criticalStockThreshold||3)));
+  const low = parts.filter(p=>p.stock>(settings.criticalStockThreshold||3)&&p.stock<=p.minStock);
+
+  let html = '';
+  if (critical.length) {
+    html += `<div style="margin-bottom:20px"><div style="font-size:14px;font-weight:700;color:var(--danger);margin-bottom:12px">🔴 Critical / Out of Stock (${critical.length})</div>`;
+    html += `<div class="card"><div class="card-body" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Part</th><th>Category</th><th>Current Stock</th><th>Min Level</th><th>Action</th></tr></thead><tbody>`;
+    html += critical.map(p=>`<tr><td><div class="fw-bold">${p.name}</div><div style="font-size:11px;color:var(--text-muted)">${p.id}</div></td><td>${p.cat}</td><td><span class="badge badge-danger">${p.stock}</span></td><td>${p.minStock}</td><td><button class="btn btn-xs btn-primary" onclick="openStockAdj('add')">+ Add Stock</button></td></tr>`).join('');
+    html += `</tbody></table></div></div></div></div>`;
+  }
+
+  if (low.length) {
+    html += `<div style="margin-bottom:20px"><div style="font-size:14px;font-weight:700;color:var(--warning);margin-bottom:12px">🟡 Low Stock (${low.length})</div>`;
+    html += `<div class="card"><div class="card-body" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Part</th><th>Category</th><th>Current Stock</th><th>Min Level</th><th>Deficit</th></tr></thead><tbody>`;
+    html += low.map(p=>`<tr><td><div class="fw-bold">${p.name}</div><div style="font-size:11px;color:var(--text-muted)">${p.id}</div></td><td>${p.cat}</td><td><span class="badge badge-warning">${p.stock}</span></td><td>${p.minStock}</td><td class="text-danger fw-bold">${p.minStock-p.stock} needed</td></tr>`).join('');
+    html += `</tbody></table></div></div></div></div>`;
+  }
+
+  if (!html) html = '<div class="alert alert-success"><span>✅</span><span>All stock levels are healthy! No alerts at this time.</span></div>';
+  document.getElementById('low-stock-list').innerHTML = html;
+}
+
+// ─── PURCHASES ────────────────────────────────
+let poItemCount = 0;
+function addPOItem() {
+  poItemCount++;
+  const parts = DB.get('parts')||[];
+  const div = document.createElement('div');
+  div.className='flex';
+  div.style='gap:8px;margin-bottom:8px;align-items:center';
+  div.id=`po-item-${poItemCount}`;
+  div.innerHTML = `
+    <select onchange="calcPOTotal()" style="flex:2;padding:8px 10px">
+      <option value="">Select Part</option>
+      ${parts.map(p=>`<option value="${p.id}" data-cost="${p.cost}">${p.name}</option>`).join('')}
+    </select>
+    <input type="number" placeholder="Qty" min="1" value="1" oninput="calcPOTotal()" style="width:80px;padding:8px">
+    <input type="number" placeholder="Unit Cost" oninput="calcPOTotal()" style="width:120px;padding:8px" class="po-unit-cost">
+    <button class="btn btn-xs btn-danger" onclick="document.getElementById('po-item-${poItemCount}').remove();calcPOTotal()">✕</button>
+  `;
+  div.querySelector('select').addEventListener('change', function() {
+    const opt = this.selectedOptions[0];
+    const cost = opt?.dataset?.cost;
+    if (cost) { const costEl = div.querySelector('.po-unit-cost'); costEl.value = cost; calcPOTotal(); }
+  });
+  document.getElementById('po-items').appendChild(div);
+}
+
+function calcPOTotal() {
+  let subtotal = 0;
+  document.querySelectorAll('#po-items > div').forEach(row=>{
+    const qty = parseFloat(row.querySelectorAll('input')[0]?.value)||0;
+    const cost = parseFloat(row.querySelectorAll('input')[1]?.value)||0;
+    subtotal += qty * cost;
+  });
+  const shipping = parseFloat(document.getElementById('po-shipping')?.value)||0;
+  const discount = parseFloat(document.getElementById('po-discount')?.value)||0;
+  const taxPct = parseFloat(document.getElementById('po-tax')?.value)||0;
+  const taxAmt = (subtotal+shipping-discount) * taxPct/100;
+  const total = subtotal + shipping - discount + taxAmt;
+  document.getElementById('po-subtotal').textContent = fmt(subtotal);
+  document.getElementById('po-tax-amt').textContent = fmt(taxAmt);
+  document.getElementById('po-total').textContent = fmt(total);
+}
+
+function savePO() {
+  const supplierId = document.getElementById('po-supplier').value;
+  const date = document.getElementById('po-date').value;
+  if (!supplierId) { notify('Select a supplier','error'); return; }
+  if (!date) { notify('Date is required','error'); return; }
+
+  const items = [];
+  let valid = true;
+  document.querySelectorAll('#po-items > div').forEach(row=>{
+    const sel = row.querySelector('select');
+    const inputs = row.querySelectorAll('input');
+    const partId = sel.value;
+    const qty = parseInt(inputs[0]?.value)||0;
+    const unitCost = parseFloat(inputs[1]?.value)||0;
+    if (partId && qty>0) items.push({ partId, qty, unitCost });
+    else if (partId) valid=false;
+  });
+
+  if (!valid) { notify('Fill all item fields','error'); return; }
+  if (!items.length) { notify('Add at least one item','error'); return; }
+
+  const shipping = parseFloat(document.getElementById('po-shipping').value)||0;
+  const discount = parseFloat(document.getElementById('po-discount').value)||0;
+  const taxPct = parseFloat(document.getElementById('po-tax').value)||0;
+  const subtotal = items.reduce((s,it)=>s+it.qty*it.unitCost,0);
+  const taxAmt = (subtotal+shipping-discount)*taxPct/100;
+  const total = subtotal+shipping-discount+taxAmt;
+  const status = document.getElementById('po-status').value;
+
+  const purchases = DB.get('purchases')||[];
+  const poId = `PO-${String(nextId('po')).padStart(4,'0')}`;
+  const po = { id:poId, supplierId, date, items, shipping, discount, tax:taxPct, taxAmt, subtotal, total, status, createdAt:nowISO(), createdBy:STATE.currentUser?.username };
+  purchases.unshift(po);
+  DB.set('purchases', purchases);
+
+  // Update stock if paid
+  if (status==='Paid') {
+    const parts = DB.get('parts')||[];
+    const mvs = DB.get('stockMovements')||[];
+    items.forEach(it=>{
+      const idx = parts.findIndex(p=>p.id===it.partId);
+      if (idx>=0) {
+        const before = parts[idx].stock;
+        parts[idx].stock += it.qty;
+        parts[idx].status = 'Active';
+        mvs.push({ id:genId('SM','movement'), partId:it.partId, type:'ADD', qty:+it.qty, stockAfter:parts[idx].stock, user:STATE.currentUser?.username||'admin', reason:`PO ${poId}`, date:nowISO() });
+      }
+    });
+    DB.set('parts', parts);
+    DB.set('stockMovements', mvs);
+  }
+
+  addAudit('PO_CREATE', poId, '', `Total:${fmt(total)},Items:${items.length}`, `Purchase from ${getSupplier(supplierId)?.name}`);
+  notify(`Purchase Order ${poId} created!`);
+  closeModal('modal-po');
+  renderPurchases();
+  updateLowStockCount();
+}
+
+function renderPurchases() {
+  const purchases = DB.get('purchases')||[];
+  document.getElementById('po-count-sub').textContent = `${purchases.length} purchase orders • Total: ${fmt(purchases.reduce((s,p)=>s+p.total,0))}`;
+  document.getElementById('purchases-table').innerHTML = purchases.map(po=>{
+    const sup = getSupplier(po.supplierId);
+    return `<tr>
+      <td class="mono fw-bold">${po.id}</td>
+      <td>${sup?.name||po.supplierId}</td>
+      <td>${po.date}</td>
+      <td>${po.items.length} items</td>
+      <td class="text-accent fw-bold">${fmt(po.total)}</td>
+      <td><span class="badge ${po.status==='Paid'?'badge-success':po.status==='Pending'?'badge-warning':'badge-info'}">${po.status}</span></td>
+      <td>
+        <button class="btn btn-xs btn-secondary" onclick="viewPO('${po.id}')">👁 View</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7"><div class="empty-state"><div class="ei">🛒</div><p>No purchase orders yet</p></div></td></tr>';
+}
+
+function viewPO(id) {
+  const po = (DB.get('purchases')||[]).find(p=>p.id===id);
+  if (!po) return;
+  const sup = getSupplier(po.supplierId);
+  let html = `<div style="border:2px solid var(--accent);border-radius:12px;padding:24px;font-family:var(--font)">
+    <div style="display:flex;justify-content:space-between;margin-bottom:20px">
+      <div><div style="font-size:22px;font-weight:800">PURCHASE ORDER</div><div style="color:var(--text-muted);font-size:13px">Lotus Auto Parts</div></div>
+      <div style="text-align:right"><div class="mono fw-bold text-accent" style="font-size:18px">${po.id}</div><div style="font-size:12px;color:var(--text-muted)">${po.date}</div></div>
+    </div>
+    <div style="background:var(--bg-input);border-radius:8px;padding:14px;margin-bottom:16px">
+      <div style="font-weight:700;margin-bottom:4px">${sup?.name||'Supplier'}</div>
+      <div style="font-size:12px;color:var(--text-muted)">${sup?.phone||''} • ${sup?.email||''}</div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+      <thead><tr style="background:var(--bg-input)"><th style="padding:10px;text-align:left">Part</th><th style="padding:10px;text-align:right">Qty</th><th style="padding:10px;text-align:right">Unit Cost</th><th style="padding:10px;text-align:right">Total</th></tr></thead>
+      <tbody>
+        ${po.items.map(it=>{ const p=getPart(it.partId); return `<tr style="border-bottom:1px solid var(--border)"><td style="padding:10px">${p?.name||it.partId}</td><td style="padding:10px;text-align:right">${it.qty}</td><td style="padding:10px;text-align:right">${fmt(it.unitCost)}</td><td style="padding:10px;text-align:right;font-weight:700">${fmt(it.qty*it.unitCost)}</td></tr>`; }).join('')}
+      </tbody>
+    </table>
+    <div style="text-align:right">
+      <div style="font-size:13px;color:var(--text-muted)">Shipping: ${fmt(po.shipping)} | Discount: -${fmt(po.discount)} | Tax (${po.tax}%): ${fmt(po.taxAmt)}</div>
+      <div style="font-size:20px;font-weight:800;margin-top:8px">TOTAL: <span class="text-accent">${fmt(po.total)}</span></div>
+    </div>
+  </div>`;
+  document.getElementById('invoice-print-body').innerHTML = html;
+  openModal('modal-invoice-print');
+}
+
+function exportPurchasesCSV() {
+  const purchases = DB.get('purchases')||[];
+  downloadCSV('purchases', ['PO#','Supplier','Date','Items','Total','Status'], purchases.map(p=>[p.id,getSupplier(p.supplierId)?.name||p.supplierId,p.date,p.items.length,p.total,p.status]));
+}
+
+// ─── SALES ────────────────────────────────────
+let saleItemCount = 0;
+function addSaleItem() {
+  saleItemCount++;
+  const parts = DB.get('parts')||[];
+  const div = document.createElement('div');
+  div.className='flex';
+  div.style='gap:8px;margin-bottom:8px;align-items:center';
+  div.id=`sale-item-${saleItemCount}`;
+  div.innerHTML = `
+    <select onchange="onSalePartChange(this);calcSaleTotal()" style="flex:2;padding:8px 10px">
+      <option value="">Select Part</option>
+      ${parts.filter(p=>p.stock>0).map(p=>`<option value="${p.id}" data-price="${p.price}" data-cost="${p.cost}" data-stock="${p.stock}">${p.name} (${p.stock} in stock)</option>`).join('')}
+    </select>
+    <input type="number" placeholder="Qty" min="1" value="1" oninput="calcSaleTotal()" style="width:70px;padding:8px" class="sale-qty">
+    <input type="number" placeholder="Unit Price" oninput="calcSaleTotal()" style="width:120px;padding:8px" class="sale-unit-price">
+    <button class="btn btn-xs btn-danger" onclick="document.getElementById('sale-item-${saleItemCount}').remove();calcSaleTotal()">✕</button>
+  `;
+  document.getElementById('sale-items').appendChild(div);
+}
+
+function onSalePartChange(sel) {
+  const opt = sel.selectedOptions[0];
+  const price = opt?.dataset?.price;
+  const row = sel.closest('div');
+  if (price && row) { row.querySelector('.sale-unit-price').value = price; calcSaleTotal(); }
+}
+
+function calcSaleTotal() {
+  let subtotal = 0;
+  document.querySelectorAll('#sale-items > div').forEach(row=>{
+    const qty = parseFloat(row.querySelector('.sale-qty')?.value)||0;
+    const price = parseFloat(row.querySelector('.sale-unit-price')?.value)||0;
+    subtotal += qty * price;
+  });
+  const discount = parseFloat(document.getElementById('sale-discount')?.value)||0;
+  const taxPct = parseFloat(document.getElementById('sale-tax')?.value)||0;
+  const taxAmt = Math.round((subtotal-discount)*taxPct/100);
+  const total = subtotal - discount + taxAmt;
+  document.getElementById('sale-subtotal').textContent = fmt(subtotal);
+  document.getElementById('sale-disc-display').textContent = `-${fmt(discount)}`;
+  document.getElementById('sale-tax-display').textContent = fmt(taxAmt);
+  document.getElementById('sale-total').textContent = fmt(total);
+}
+
+function saveSale() {
+  const custId = document.getElementById('sale-customer').value;
+  const date = document.getElementById('sale-date').value;
+  if (!date) { notify('Date is required','error'); return; }
+
+  const items = [];
+  let stockError = '';
+  const parts = DB.get('parts')||[];
+
+  document.querySelectorAll('#sale-items > div').forEach(row=>{
+    const sel = row.querySelector('select');
+    const qty = parseInt(row.querySelector('.sale-qty')?.value)||0;
+    const price = parseFloat(row.querySelector('.sale-unit-price')?.value)||0;
+    const partId = sel.value;
+    if (partId && qty>0 && price>0) {
+      const p = parts.find(x=>x.id===partId);
+      if (p && p.stock < qty) stockError = `Insufficient stock for ${p.name} (${p.stock} available)`;
+      items.push({ partId, qty, unitPrice:price });
+    }
+  });
+
+  if (stockError) { notify(stockError,'error'); return; }
+  if (!items.length) { notify('Add at least one item','error'); return; }
+
+  const discount = parseFloat(document.getElementById('sale-discount').value)||0;
+  const taxPct = parseFloat(document.getElementById('sale-tax').value)||0;
+  const subtotal = items.reduce((s,it)=>s+it.qty*it.unitPrice,0);
+  const taxAmt = Math.round((subtotal-discount)*taxPct/100);
+  const total = subtotal - discount + taxAmt;
+  const invId = `INV-${String(nextId('sale')).padStart(4,'0')}`;
+
+  const sale = { id:invId, customerId:custId, date, salesperson:document.getElementById('sale-person').value, items, subtotal, discount, tax:taxAmt, total, payment:document.getElementById('sale-payment').value, createdAt:nowISO(), createdBy:STATE.currentUser?.username };
+
+  const sales = DB.get('sales')||[];
+  sales.unshift(sale);
+  DB.set('sales', sales);
+
+  // Deduct stock
+  const mvs = DB.get('stockMovements')||[];
+  items.forEach(it=>{
+    const idx = parts.findIndex(p=>p.id===it.partId);
+    if (idx>=0) {
+      const before = parts[idx].stock;
+      parts[idx].stock = Math.max(0, parts[idx].stock - it.qty);
+      parts[idx].status = parts[idx].stock<=0?'Out of Stock':parts[idx].stock<=parts[idx].minStock?'Low Stock':'Active';
+      mvs.push({ id:genId('SM','movement'), partId:it.partId, type:'SALE', qty:-it.qty, stockAfter:parts[idx].stock, user:STATE.currentUser?.username||'admin', reason:`Sale ${invId}`, date:nowISO() });
+    }
+  });
+  DB.set('parts', parts);
+  DB.set('stockMovements', mvs);
+
+  // Update customer
+  if (custId && custId!=='walk-in') {
+    const customers = DB.get('customers')||[];
+    const ci = customers.findIndex(c=>c.id===custId);
+    if (ci>=0) {
+      customers[ci].lifetimeValue=(customers[ci].lifetimeValue||0)+total;
+      customers[ci].purchases=(customers[ci].purchases||0)+1;
+      if (sale.payment==='Credit') customers[ci].outstanding=(customers[ci].outstanding||0)+total;
+      DB.set('customers', customers);
+    }
+  }
+
+  addAudit('SALE_CREATE', invId, '', `Total:${fmt(total)},Items:${items.length},Payment:${sale.payment}`, `Sale to ${custId==='walk-in'?'Walk-in':getCustomer(custId)?.name||custId}`);
+  notify(`Invoice ${invId} created! Total: ${fmt(total)}`);
+  closeModal('modal-sale');
+  renderSales();
+  updateLowStockCount();
+  renderDashboard();
+}
+
+function renderSales() {
+  const sales = DB.get('sales')||[];
+  const todayStr = today();
+  const thisMonth = todayStr.slice(0,7);
+
+  document.getElementById('s-today-rev').textContent = fmt(sales.filter(s=>s.date===todayStr).reduce((s,x)=>s+x.total,0));
+  document.getElementById('s-month-rev').textContent = fmt(sales.filter(s=>s.date.startsWith(thisMonth)).reduce((s,x)=>s+x.total,0));
+  document.getElementById('s-total-inv').textContent = sales.length;
+  document.getElementById('s-outstanding').textContent = fmt(sales.filter(s=>s.payment==='Credit').reduce((s,x)=>s+x.total,0));
+  document.getElementById('sales-count-sub').textContent = `${sales.length} invoices • ${fmt(sales.reduce((s,x)=>s+x.total,0))} total revenue`;
+
+  document.getElementById('sales-table').innerHTML = sales.map(s=>{
+    const cust = s.customerId==='walk-in'?'Walk-in':(getCustomer(s.customerId)?.name||s.customerId);
+    return `<tr>
+      <td class="mono fw-bold text-accent">${s.id}</td>
+      <td>${cust}</td>
+      <td>${s.date}</td>
+      <td>${s.salesperson||'—'}</td>
+      <td>${s.items.length}</td>
+      <td>${fmt(s.subtotal)}</td>
+      <td>${fmt(s.tax)}</td>
+      <td class="fw-bold">${fmt(s.total)}</td>
+      <td><span class="badge ${s.payment==='Credit'?'badge-warning':s.payment==='Cash'?'badge-success':'badge-info'}">${s.payment}</span></td>
+      <td>
+        <button class="btn btn-xs btn-secondary" onclick="printInvoice('${s.id}')">🖨</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="10"><div class="empty-state"><div class="ei">💳</div><p>No sales yet</p></div></td></tr>';
+}
+
+function printInvoice(id) {
+  const s = (DB.get('sales')||[]).find(x=>x.id===id);
+  if (!s) return;
+  const settings = DB.get('settings')||{};
+  const cust = s.customerId==='walk-in'?'Walk-in Customer':(getCustomer(s.customerId)?.name||s.customerId);
+  let html = `
+    <div style="font-family:var(--font);padding:8px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid var(--accent)">
+        <div>
+          <div style="font-size:26px;font-weight:900;color:var(--accent)">${settings.bizName||'Lotus Auto Parts'}</div>
+          <div style="color:var(--text-muted);font-size:13px">${settings.address||''}</div>
+          <div style="color:var(--text-muted);font-size:13px">${settings.phone||''} • ${settings.email||''}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:22px;font-weight:800">INVOICE</div>
+          <div class="mono" style="font-size:16px;color:var(--accent)">${s.id}</div>
+          <div style="font-size:13px;color:var(--text-muted)">${s.date}</div>
+        </div>
+      </div>
+      <div style="background:var(--bg-input);border-radius:8px;padding:14px;margin-bottom:20px">
+        <div style="font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;margin-bottom:4px">Bill To</div>
+        <div style="font-weight:700;font-size:15px">${cust}</div>
+        <div style="font-size:12px;color:var(--text-muted)">Payment: ${s.payment}</div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:20px">
+        <thead><tr style="background:var(--bg-input)">
+          <th style="padding:10px 14px;text-align:left;font-size:12px;color:var(--text-muted)">Item</th>
+          <th style="padding:10px 14px;text-align:right;font-size:12px;color:var(--text-muted)">Qty</th>
+          <th style="padding:10px 14px;text-align:right;font-size:12px;color:var(--text-muted)">Unit Price</th>
+          <th style="padding:10px 14px;text-align:right;font-size:12px;color:var(--text-muted)">Amount</th>
+        </tr></thead>
+        <tbody>
+          ${s.items.map(it=>{ const p=getPart(it.partId); return `<tr style="border-bottom:1px solid var(--border)"><td style="padding:12px 14px">${p?.name||it.partId}</td><td style="padding:12px 14px;text-align:right">${it.qty}</td><td style="padding:12px 14px;text-align:right">${fmt(it.unitPrice)}</td><td style="padding:12px 14px;text-align:right;font-weight:700">${fmt(it.qty*it.unitPrice)}</td></tr>`; }).join('')}
+        </tbody>
+      </table>
+      <div style="text-align:right">
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Subtotal: <strong>${fmt(s.subtotal)}</strong></div>
+        ${s.discount?`<div style="font-size:13px;color:var(--danger);margin-bottom:4px">Discount: -${fmt(s.discount)}</div>`:''}
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px">Tax: ${fmt(s.tax)}</div>
+        <div style="font-size:22px;font-weight:900;color:var(--accent);border-top:2px solid var(--accent);padding-top:10px">TOTAL: ${fmt(s.total)}</div>
+      </div>
+      <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);text-align:center">Thank you for your business! • ${settings.bizName||'Lotus Auto Parts'}</div>
+    </div>
+  `;
+  document.getElementById('invoice-print-body').innerHTML = html;
+  openModal('modal-invoice-print');
+}
+
+function exportSalesCSV() {
+  const sales = DB.get('sales')||[];
+  downloadCSV('sales',['Invoice','Customer','Date','Items','Subtotal','Tax','Total','Payment'],
+    sales.map(s=>[s.id, s.customerId==='walk-in'?'Walk-in':getCustomer(s.customerId)?.name||s.customerId, s.date, s.items.length, s.subtotal, s.tax, s.total, s.payment]));
+}
+
+// ─── PRICE ENGINE ─────────────────────────────
+function renderPriceEngine() {
+  const parts = DB.get('parts')||[];
+  const sel = document.getElementById('pe-part');
+  if (sel) {
+    sel.innerHTML = `<option value="">-- Select Part --</option>` + parts.map(p=>`<option value="${p.id}" data-cost="${p.cost}">${p.name}</option>`).join('');
+    sel.addEventListener('change', function() {
+      const opt = this.selectedOptions[0];
+      if (opt?.dataset?.cost) { document.getElementById('pe-cost').value=opt.dataset.cost; calcPrices(); }
+    });
+  }
+
+  // Table
+  document.getElementById('price-engine-table').innerHTML = parts.map(p=>{
+    const margin = p.cost>0 ? ((p.price-p.cost)/p.cost*100).toFixed(1) : 0;
+    const p20=p.cost*1.2, p30=p.cost*1.3, p40=p.cost*1.4, p50=p.cost*1.5;
+    const profit = p.price - p.cost;
+    return `<tr>
+      <td><div class="fw-bold">${p.name}</div><div style="font-size:11px;color:var(--text-muted)">${p.id}</div></td>
+      <td class="mono">${fmt(p.cost)}</td>
+      <td class="mono text-accent fw-bold">${fmt(p.price)}</td>
+      <td><span class="badge ${parseFloat(margin)>=30?'badge-success':'badge-warning'}">${margin}%</span></td>
+      <td class="mono">${fmt(p20)}</td>
+      <td class="mono">${fmt(p30)}</td>
+      <td class="mono">${fmt(p40)}</td>
+      <td class="mono">${fmt(p50)}</td>
+      <td class="text-success fw-bold">${fmt(profit)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function calcPrices() {
+  const cost = parseFloat(document.getElementById('pe-cost').value)||0;
+  const qty = parseInt(document.getElementById('pe-qty').value)||1;
+  if (cost<=0) { document.getElementById('price-table-result').innerHTML=''; return; }
+
+  const margins = [
+    { label:'20% Markup', pct:20 }, { label:'30% Markup', pct:30 },
+    { label:'40% Markup', pct:40 }, { label:'50% Markup', pct:50 },
+    { label:'Wholesale (15%)', pct:15 }, { label:'Retail (35%)', pct:35 },
+    { label:'Premium (60%)', pct:60 }
+  ];
+
+  document.getElementById('price-table-result').innerHTML = `
+    <div style="margin-bottom:12px;font-size:13px;color:var(--text-muted)">Cost: <strong class="text-accent">${fmt(cost)}</strong> × ${qty} units = <strong>${fmt(cost*qty)}</strong></div>
+    ${margins.map(m=>{
+      const price = cost*(1+m.pct/100);
+      const profit = (price-cost)*qty;
+      return `<div class="price-row">
+        <div><div class="price-label">${m.label}</div><div class="price-profit">Profit: ${fmt(profit)}</div></div>
+        <div class="price-value">${fmt(price)}</div>
+      </div>`;
+    }).join('')}
+  `;
+
+  // Margin chart
+  setTimeout(()=>{
+    const labels = margins.map(m=>m.label.split(' ')[0]);
+    const profits = margins.map(m=>(cost*(1+m.pct/100)-cost)*qty);
+    makeChart('chart-margins','bar',labels,[{ label:'Profit (PKR)', data:profits, backgroundColor:'rgba(232,184,75,0.8)', borderRadius:4 }]);
+  },100);
+
+  document.getElementById('roi-summary').innerHTML = `
+    <div class="alert alert-info"><span>💡</span><span>At <strong>30% markup</strong>, you earn <strong>${fmt((cost*0.3)*qty)}</strong> profit on ${qty} unit(s). Annual ROI at this rate (assuming monthly turnover): <strong>${fmt((cost*0.3)*qty*12)}</strong></span></div>
+  `;
+}
+
+// ─── CUSTOMERS ────────────────────────────────
+function renderCustomers() {
+  const customers = DB.get('customers')||[];
+  document.getElementById('cust-count-sub').textContent = `${customers.length} customers`;
+  document.getElementById('customers-table').innerHTML = customers.map(c=>`
+    <tr>
+      <td class="mono">${c.id}</td>
+      <td><div class="fw-bold">${c.name}</div><div style="font-size:11px;color:var(--text-muted)">${c.address||''}</div></td>
+      <td>${c.phone||'—'}</td>
+      <td>${c.email||'—'}</td>
+      <td>${c.purchases||0}</td>
+      <td class="text-accent fw-bold">${fmt(c.lifetimeValue||0)}</td>
+      <td class="${(c.outstanding||0)>0?'text-danger fw-bold':''}">${fmt(c.outstanding||0)}</td>
+      <td><button class="btn btn-xs btn-danger" onclick="deleteCustomer('${c.id}')">🗑</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="8"><div class="empty-state"><div class="ei">👥</div><p>No customers yet</p></div></td></tr>';
+}
+
+function saveCustomer() {
+  const name = document.getElementById('c-name').value.trim();
+  if (!name) { notify('Name required','error'); return; }
+  const customers = DB.get('customers')||[];
+  const id = `C${String(nextId('customer')).padStart(3,'0')}`;
+  customers.push({ id, name, phone:document.getElementById('c-phone').value, email:document.getElementById('c-email').value, address:document.getElementById('c-address').value, creditLimit:parseFloat(document.getElementById('c-credit').value)||0, outstanding:0, lifetimeValue:0, purchases:0 });
+  DB.set('customers', customers);
+  addAudit('CUSTOMER_ADD',`${id} - ${name}`,'','','New customer added');
+  notify(`${name} added!`);
+  closeModal('modal-customer');
+  renderCustomers();
+  populateCustomerSelect();
+}
+
+function deleteCustomer(id) {
+  if (!confirm('Delete this customer?')) return;
+  const customers = DB.get('customers')||[];
+  DB.set('customers', customers.filter(c=>c.id!==id));
+  notify('Customer deleted','warn');
+  renderCustomers();
+}
+
+// ─── SUPPLIERS ────────────────────────────────
+function renderSuppliers() {
+  const suppliers = DB.get('suppliers')||[];
+  document.getElementById('supp-count-sub').textContent = `${suppliers.length} suppliers`;
+  document.getElementById('suppliers-table').innerHTML = suppliers.map(s=>{
+    const stars = '⭐'.repeat(s.rating||3);
+    const purchases = (DB.get('purchases')||[]).filter(p=>p.supplierId===s.id);
+    const total = purchases.reduce((sum,p)=>sum+p.total,0);
+    return `<tr>
+      <td class="mono">${s.id}</td>
+      <td><div class="fw-bold">${s.name}</div><div style="font-size:11px;color:var(--text-muted)">${s.country}</div></td>
+      <td>${s.phone||'—'}</td>
+      <td>${s.email||'—'}</td>
+      <td class="text-accent fw-bold">${fmt(total)}</td>
+      <td>${fmt(s.outstanding||0)}</td>
+      <td>${stars}</td>
+      <td><button class="btn btn-xs btn-danger" onclick="deleteSupplier('${s.id}')">🗑</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8"><div class="empty-state"><div class="ei">🏭</div><p>No suppliers yet</p></div></td></tr>';
+}
+
+function saveSupplier() {
+  const name = document.getElementById('sup-name').value.trim();
+  if (!name) { notify('Name required','error'); return; }
+  const suppliers = DB.get('suppliers')||[];
+  const id = `SUP${String(nextId('supplier')).padStart(3,'0')}`;
+  suppliers.push({ id, name, phone:document.getElementById('sup-phone').value, email:document.getElementById('sup-email').value, address:document.getElementById('sup-address').value, terms:document.getElementById('sup-terms').value, rating:parseInt(document.getElementById('sup-rating').value)||3, country:document.getElementById('sup-country').value, totalPurchased:0, outstanding:0 });
+  DB.set('suppliers', suppliers);
+  addAudit('SUPPLIER_ADD',`${id} - ${name}`,'','','New supplier added');
+  notify(`${name} added!`);
+  closeModal('modal-supplier');
+  renderSuppliers();
+  populateSupplierSelects();
+}
+
+function deleteSupplier(id) {
+  if (!confirm('Delete this supplier?')) return;
+  DB.set('suppliers', (DB.get('suppliers')||[]).filter(s=>s.id!==id));
+  notify('Supplier deleted','warn');
+  renderSuppliers();
+}
+
+// ─── PROFIT ANALYTICS ────────────────────────
+function renderProfit() {
+  const sales = DB.get('sales')||[];
+  const parts = DB.get('parts')||[];
+  const expenses = DB.get('expenses')||[];
+
+  const totalRevenue = sales.reduce((s,x)=>s+x.total,0);
+  const totalCOGS = sales.reduce((s,sale)=>s+sale.items.reduce((ss,it)=>{const p=getPart(it.partId);return ss+(p?p.cost*it.qty:0);},0),0);
+  const totalExpenses = expenses.reduce((s,e)=>s+e.amount,0);
+  const grossProfit = totalRevenue - totalCOGS;
+  const netProfit = grossProfit - totalExpenses;
+  const invValue = parts.reduce((s,p)=>s+p.cost*p.stock,0);
+  const roi = totalCOGS > 0 ? (grossProfit/totalCOGS*100).toFixed(1) : 0;
+
+  document.getElementById('profit-stats').innerHTML = `
+    <div class="stat-card" style="--c1:#3b82f6;--c2:#2563eb"><div class="stat-label">Total Revenue</div><div class="stat-value" style="font-size:20px">${fmt(totalRevenue)}</div></div>
+    <div class="stat-card" style="--c1:#ef4444;--c2:#dc2626"><div class="stat-label">Total COGS</div><div class="stat-value" style="font-size:20px">${fmt(totalCOGS)}</div></div>
+    <div class="stat-card" style="--c1:#10b981;--c2:#059669"><div class="stat-label">Gross Profit</div><div class="stat-value" style="font-size:20px">${fmt(grossProfit)}</div></div>
+    <div class="stat-card" style="--c1:#e8b84b;--c2:#c9952e"><div class="stat-label">Net Profit</div><div class="stat-value" style="font-size:20px">${fmt(netProfit)}</div></div>
+    <div class="stat-card" style="--c1:#8b5cf6;--c2:#7c3aed"><div class="stat-label">Total Expenses</div><div class="stat-value" style="font-size:20px">${fmt(totalExpenses)}</div></div>
+    <div class="stat-card" style="--c1:#f59e0b;--c2:#d97706"><div class="stat-label">Overall ROI</div><div class="stat-value">${roi}%</div></div>
+  `;
+
+  // Part-by-part profit
+  const partProfit = {};
+  sales.forEach(sale=>sale.items.forEach(it=>{
+    if (!partProfit[it.partId]) partProfit[it.partId]={ qty:0, revenue:0, cost:0 };
+    partProfit[it.partId].qty += it.qty;
+    partProfit[it.partId].revenue += it.qty*it.unitPrice;
+    const p=getPart(it.partId);
+    partProfit[it.partId].cost += p ? p.cost*it.qty : 0;
+  }));
+
+  const ppArr = Object.entries(partProfit).map(([id,v])=>({ id, ...v, profit:v.revenue-v.cost, roi:v.cost>0?((v.revenue-v.cost)/v.cost*100).toFixed(1):0 })).sort((a,b)=>b.profit-a.profit);
+
+  document.getElementById('profit-table').innerHTML = ppArr.map(pp=>{
+    const p=getPart(pp.id);
+    const margin=pp.revenue>0?((pp.profit/pp.revenue)*100).toFixed(1):0;
+    return `<tr>
+      <td><div class="fw-bold">${p?.name||pp.id}</div></td>
+      <td>${pp.qty}</td>
+      <td>${fmt(pp.cost)}</td>
+      <td>${fmt(pp.revenue)}</td>
+      <td class="text-success fw-bold">${fmt(pp.profit)}</td>
+      <td><span class="badge ${parseFloat(pp.roi)>=30?'badge-success':'badge-warning'}">${pp.roi}%</span></td>
+      <td>${margin}%</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7"><div class="empty-state"><div class="ei">📈</div><p>No sales data yet</p></div></td></tr>';
+
+  // Charts
+  setTimeout(()=>{
+    const months=[];
+    const profitData=[];
+    const revenueData=[];
+    for (let i=5;i>=0;i--) {
+      const d=new Date(); d.setMonth(d.getMonth()-i);
+      const mm=d.toISOString().slice(0,7);
+      months.push(d.toLocaleDateString('en-US',{month:'short'}));
+      const mSales=sales.filter(s=>s.date.startsWith(mm));
+      const mRev=mSales.reduce((s,x)=>s+x.total,0);
+      const mCost=mSales.reduce((s,sale)=>s+sale.items.reduce((ss,it)=>{const p=getPart(it.partId);return ss+(p?p.cost*it.qty:0);},0),0);
+      revenueData.push(mRev);
+      profitData.push(mRev-mCost);
+    }
+    makeChart('chart-profit-trend','line',months,[
+      { label:'Revenue', data:revenueData, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.1)', tension:0.4, fill:true },
+      { label:'Profit', data:profitData, borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.1)', tension:0.4, fill:true }
+    ]);
+
+    const topParts=ppArr.slice(0,6);
+    makeChart('chart-profit-part','bar',topParts.map(p=>getPart(p.id)?.name?.split(' ').slice(0,2).join(' ')||p.id),[
+      { label:'Profit', data:topParts.map(p=>p.profit), backgroundColor:'rgba(232,184,75,0.8)', borderRadius:4 }
+    ]);
+  },100);
+}
+
+// ─── EXPENSES ─────────────────────────────────
+function renderExpenses() {
+  const expenses = DB.get('expenses')||[];
+  const total = expenses.reduce((s,e)=>s+e.amount,0);
+  document.getElementById('exp-sub').textContent = `${expenses.length} expenses • Total: ${fmt(total)}`;
+
+  const catTotals = {};
+  expenses.forEach(e=>{ catTotals[e.cat]=(catTotals[e.cat]||0)+e.amount; });
+  const thisMonth = today().slice(0,7);
+  const monthTotal = expenses.filter(e=>e.date.startsWith(thisMonth)).reduce((s,e)=>s+e.amount,0);
+
+  document.getElementById('expense-stats').innerHTML = `
+    <div class="stat-card" style="--c1:#ef4444;--c2:#dc2626"><div class="stat-label">Total Expenses</div><div class="stat-value" style="font-size:20px">${fmt(total)}</div></div>
+    <div class="stat-card" style="--c1:#f59e0b;--c2:#d97706"><div class="stat-label">This Month</div><div class="stat-value" style="font-size:20px">${fmt(monthTotal)}</div></div>
+    <div class="stat-card" style="--c1:#8b5cf6;--c2:#7c3aed"><div class="stat-label">Top Category</div><div class="stat-value" style="font-size:16px">${Object.entries(catTotals).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—'}</div></div>
+  `;
+
+  document.getElementById('expenses-table').innerHTML = expenses.slice().reverse().map(e=>`
+    <tr>
+      <td>${e.date}</td>
+      <td><span class="badge badge-info">${e.cat}</span></td>
+      <td>${e.desc||'—'}</td>
+      <td class="text-danger fw-bold">${fmt(e.amount)}</td>
+      <td>${e.addedBy}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5"><div class="empty-state"><div class="ei">💸</div><p>No expenses recorded</p></div></td></tr>';
+
+  setTimeout(()=>{
+    const cats=Object.keys(catTotals);
+    const palette=['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#f97316','#ec4899','#06b6d4','#84cc16'];
+    makeChart('chart-expenses','doughnut',cats,[{ data:cats.map(c=>catTotals[c]), backgroundColor:palette.slice(0,cats.length), borderWidth:0 }]);
+
+    const months=[]; const monthData=[];
+    for (let i=5;i>=0;i--) {
+      const d=new Date(); d.setMonth(d.getMonth()-i);
+      const mm=d.toISOString().slice(0,7);
+      months.push(d.toLocaleDateString('en-US',{month:'short'}));
+      monthData.push(expenses.filter(e=>e.date.startsWith(mm)).reduce((s,e)=>s+e.amount,0));
+    }
+    makeChart('chart-exp-trend','line',months,[{ label:'Expenses', data:monthData, borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.1)', tension:0.4, fill:true }]);
+  },100);
+}
+
+function saveExpense() {
+  const cat = document.getElementById('exp-cat').value;
+  const amount = parseFloat(document.getElementById('exp-amount').value)||0;
+  const date = document.getElementById('exp-date').value;
+  if (!amount||amount<=0) { notify('Enter valid amount','error'); return; }
+  if (!date) { notify('Date required','error'); return; }
+
+  const expenses = DB.get('expenses')||[];
+  const id = `EX${String(nextId('expense')).padStart(3,'0')}`;
+  expenses.push({ id, cat, amount, desc:document.getElementById('exp-desc').value, date, addedBy:STATE.currentUser?.username||'admin' });
+  DB.set('expenses', expenses);
+  addAudit('EXPENSE_ADD',`${id} - ${cat}`,'',`Amount:${amount}`,'Expense recorded');
+  notify(`Expense recorded: ${fmt(amount)}`);
+  closeModal('modal-expense');
+  renderExpenses();
+}
+
+// ─── REPORTS ──────────────────────────────────
+function generateReport(type) {
+  const sales = DB.get('sales')||[];
+  const parts = DB.get('parts')||[];
+  const expenses = DB.get('expenses')||[];
+  const purchases = DB.get('purchases')||[];
+  const auditLog = DB.get('auditLog')||[];
+  const todayStr = today();
+  const thisMonth = todayStr.slice(0,7);
+
+  let title='', html='';
+
+  if (type==='daily') {
+    title='Daily Report — ' + new Date().toLocaleDateString('en-PK',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    const todaySales=sales.filter(s=>s.date===todayStr);
+    const todayRev=todaySales.reduce((s,x)=>s+x.total,0);
+    const todayCOGS=todaySales.reduce((s,sale)=>s+sale.items.reduce((ss,it)=>{const p=getPart(it.partId);return ss+(p?p.cost*it.qty:0);},0),0);
+    html=`
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card" style="--c1:#10b981;--c2:#059669"><div class="stat-label">Revenue</div><div class="stat-value" style="font-size:20px">${fmt(todayRev)}</div></div>
+        <div class="stat-card" style="--c1:#e8b84b;--c2:#c9952e"><div class="stat-label">Profit</div><div class="stat-value" style="font-size:20px">${fmt(todayRev-todayCOGS)}</div></div>
+        <div class="stat-card" style="--c1:#3b82f6;--c2:#2563eb"><div class="stat-label">Invoices</div><div class="stat-value">${todaySales.length}</div></div>
+      </div>
+      ${todaySales.length?`<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th></tr></thead><tbody>${todaySales.map(s=>`<tr><td>${s.id}</td><td>${s.customerId==='walk-in'?'Walk-in':getCustomer(s.customerId)?.name||s.customerId}</td><td>${s.items.length}</td><td>${fmt(s.total)}</td><td>${s.payment}</td></tr>`).join('')}</tbody></table></div>`:'<div class="alert alert-info"><span>ℹ️</span><span>No sales recorded today.</span></div>'}
+    `;
+  }
+  else if (type==='monthly') {
+    title=`Monthly Report — ${new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'})}`;
+    const mSales=sales.filter(s=>s.date.startsWith(thisMonth));
+    const mRev=mSales.reduce((s,x)=>s+x.total,0);
+    const mCOGS=mSales.reduce((s,sale)=>s+sale.items.reduce((ss,it)=>{const p=getPart(it.partId);return ss+(p?p.cost*it.qty:0);},0),0);
+    const mExp=expenses.filter(e=>e.date.startsWith(thisMonth)).reduce((s,e)=>s+e.amount,0);
+    html=`
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card" style="--c1:#10b981;--c2:#059669"><div class="stat-label">Revenue</div><div class="stat-value" style="font-size:20px">${fmt(mRev)}</div></div>
+        <div class="stat-card" style="--c1:#e8b84b;--c2:#c9952e"><div class="stat-label">Gross Profit</div><div class="stat-value" style="font-size:20px">${fmt(mRev-mCOGS)}</div></div>
+        <div class="stat-card" style="--c1:#ef4444;--c2:#dc2626"><div class="stat-label">Expenses</div><div class="stat-value" style="font-size:20px">${fmt(mExp)}</div></div>
+        <div class="stat-card" style="--c1:#8b5cf6;--c2:#7c3aed"><div class="stat-label">Net Profit</div><div class="stat-value" style="font-size:20px">${fmt(mRev-mCOGS-mExp)}</div></div>
+        <div class="stat-card" style="--c1:#3b82f6;--c2:#2563eb"><div class="stat-label">Invoices</div><div class="stat-value">${mSales.length}</div></div>
+      </div>
+    `;
+  }
+  else if (type==='inventory') {
+    title='Inventory Valuation Report';
+    const totalValue=parts.reduce((s,p)=>s+p.cost*p.stock,0);
+    const totalRetail=parts.reduce((s,p)=>s+p.price*p.stock,0);
+    html=`
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card" style="--c1:#3b82f6;--c2:#2563eb"><div class="stat-label">Total SKUs</div><div class="stat-value">${parts.length}</div></div>
+        <div class="stat-card" style="--c1:#e8b84b;--c2:#c9952e"><div class="stat-label">Cost Value</div><div class="stat-value" style="font-size:20px">${fmt(totalValue)}</div></div>
+        <div class="stat-card" style="--c1:#10b981;--c2:#059669"><div class="stat-label">Retail Value</div><div class="stat-value" style="font-size:20px">${fmt(totalRetail)}</div></div>
+        <div class="stat-card" style="--c1:#8b5cf6;--c2:#7c3aed"><div class="stat-label">Potential Profit</div><div class="stat-value" style="font-size:20px">${fmt(totalRetail-totalValue)}</div></div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Part</th><th>Category</th><th>Stock</th><th>Cost</th><th>Price</th><th>Value</th><th>Status</th></tr></thead><tbody>
+        ${parts.map(p=>`<tr><td>${p.name}</td><td>${p.cat}</td><td>${p.stock}</td><td>${fmt(p.cost)}</td><td>${fmt(p.price)}</td><td class="fw-bold">${fmt(p.cost*p.stock)}</td><td>${stockStatus(p)}</td></tr>`).join('')}
+      </tbody></table></div>
+    `;
+  }
+  else if (type==='profit') {
+    title='Profit Analysis Report';
+    const totalRev=sales.reduce((s,x)=>s+x.total,0);
+    const totalCOGS=sales.reduce((s,sale)=>s+sale.items.reduce((ss,it)=>{const p=getPart(it.partId);return ss+(p?p.cost*it.qty:0);},0),0);
+    const totalExp=expenses.reduce((s,e)=>s+e.amount,0);
+    html=`
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card" style="--c1:#3b82f6"><div class="stat-label">Revenue</div><div class="stat-value" style="font-size:20px">${fmt(totalRev)}</div></div>
+        <div class="stat-card" style="--c1:#10b981"><div class="stat-label">Gross Profit</div><div class="stat-value" style="font-size:20px">${fmt(totalRev-totalCOGS)}</div></div>
+        <div class="stat-card" style="--c1:#e8b84b"><div class="stat-label">Net Profit</div><div class="stat-value" style="font-size:20px">${fmt(totalRev-totalCOGS-totalExp)}</div></div>
+        <div class="stat-card" style="--c1:#8b5cf6"><div class="stat-label">ROI</div><div class="stat-value">${totalCOGS>0?((totalRev-totalCOGS)/totalCOGS*100).toFixed(1):0}%</div></div>
+      </div>
+    `;
+  }
+  else if (type==='audit') {
+    title='Audit Trail Report';
+    html=`<div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>
+      ${auditLog.slice(0,100).map(a=>`<tr><td style="font-size:11px">${new Date(a.ts).toLocaleString()}</td><td>${a.user}</td><td><span class="badge badge-info" style="font-size:10px">${a.action}</span></td><td style="font-size:12px">${a.target}</td><td style="font-size:12px">${a.reason}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  }
+  else if (type==='weekly') {
+    title='Weekly Report';
+    const weekAgo=new Date(); weekAgo.setDate(weekAgo.getDate()-7);
+    const wSales=sales.filter(s=>new Date(s.date)>=weekAgo);
+    const wRev=wSales.reduce((s,x)=>s+x.total,0);
+    const wCOGS=wSales.reduce((s,sale)=>s+sale.items.reduce((ss,it)=>{const p=getPart(it.partId);return ss+(p?p.cost*it.qty:0);},0),0);
+    html=`
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card" style="--c1:#10b981;--c2:#059669"><div class="stat-label">Revenue (7 days)</div><div class="stat-value" style="font-size:20px">${fmt(wRev)}</div></div>
+        <div class="stat-card" style="--c1:#e8b84b;--c2:#c9952e"><div class="stat-label">Gross Profit</div><div class="stat-value" style="font-size:20px">${fmt(wRev-wCOGS)}</div></div>
+        <div class="stat-card" style="--c1:#3b82f6;--c2:#2563eb"><div class="stat-label">Invoices</div><div class="stat-value">${wSales.length}</div></div>
+      </div>
+    `;
+  }
+
+  STATE.currentReport = { title, data: DB.get('parts')||[], type };
+  document.getElementById('report-title').textContent = title;
+  document.getElementById('report-body').innerHTML = html;
+  document.getElementById('report-output').style.display='block';
+  document.getElementById('report-output').scrollIntoView({ behavior:'smooth' });
+}
+
+function printReport() { window.print(); }
+function exportReportCSV() { if (!STATE.currentReport?.type) return; generateReport(STATE.currentReport.type); notify('Report exported'); }
+
+// ─── AUDIT ────────────────────────────────────
+function renderAudit() {
+  const logs = DB.get('auditLog')||[];
+  const filterType = document.getElementById('audit-filter-type').value;
+  const filterUser = document.getElementById('audit-filter-user').value;
+  const filterDate = document.getElementById('audit-filter-date').value;
+
+  // Populate user filter
+  const users = [...new Set(logs.map(l=>l.user))];
+  const userSel = document.getElementById('audit-filter-user');
+  const existing = Array.from(userSel.options).slice(1).map(o=>o.value);
+  users.forEach(u=>{ if(!existing.includes(u)){ const o=document.createElement('option'); o.value=o.textContent=u; userSel.appendChild(o); } });
+
+  let filtered = logs;
+  if (filterType) filtered=filtered.filter(l=>l.action===filterType);
+  if (filterUser) filtered=filtered.filter(l=>l.user===filterUser);
+  if (filterDate) filtered=filtered.filter(l=>l.ts.startsWith(filterDate));
+
+  document.getElementById('audit-table').innerHTML = filtered.slice(0,200).map(a=>`
+    <tr>
+      <td style="font-size:11px;white-space:nowrap">${new Date(a.ts).toLocaleString()}</td>
+      <td><span class="badge badge-muted">${a.user}</span></td>
+      <td><span class="badge ${a.action.includes('ADD')||a.action==='LOGIN'?'badge-success':a.action.includes('DELETE')||a.action==='LOGOUT'?'badge-danger':a.action.includes('EDIT')?'badge-warning':'badge-info'}">${a.action}</span></td>
+      <td style="font-size:12px">${a.target}</td>
+      <td style="font-size:11px;color:var(--text-muted)">${a.prev||'—'}</td>
+      <td style="font-size:11px">${a.newVal||'—'}</td>
+      <td style="font-size:12px">${a.reason}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="7"><div class="empty-state"><div class="ei">🔍</div><p>No audit records found</p></div></td></tr>';
+}
+
+function exportAuditCSV() {
+  const logs = DB.get('auditLog')||[];
+  downloadCSV('audit_trail',['Timestamp','User','Action','Target','Previous','New Value','Reason'],
+    logs.map(a=>[new Date(a.ts).toLocaleString(),a.user,a.action,`"${a.target}"`,`"${a.prev}"`,`"${a.newVal}"`,`"${a.reason}"`]));
+}
+
+// ─── USERS ────────────────────────────────────
+function renderUsers() {
+  const users = DB.get('users')||[];
+  document.getElementById('users-table').innerHTML = users.map(u=>`
+    <tr>
+      <td class="mono">${u.username}</td>
+      <td>${u.name}</td>
+      <td><span class="badge ${u.role==='Super Admin'?'badge-danger':u.role==='Admin'?'badge-warning':u.role==='Manager'?'badge-info':'badge-muted'}">${u.role}</span></td>
+      <td style="font-size:12px">${u.lastLogin?new Date(u.lastLogin).toLocaleString():'Never'}</td>
+      <td><span class="badge ${u.active?'badge-success':'badge-danger'}">${u.active?'Active':'Inactive'}</span></td>
+      <td>
+        ${u.username!=='admin'?`<button class="btn btn-xs btn-danger" onclick="toggleUser('${u.id}')">
+          ${u.active?'Disable':'Enable'}
+        </button>`:'<span class="text-muted" style="font-size:11px">Protected</span>'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function saveUser() {
+  const name=document.getElementById('u-fullname').value.trim();
+  const username=document.getElementById('u-username').value.trim();
+  const password=document.getElementById('u-password').value;
+  const role=document.getElementById('u-role').value;
+  if (!name||!username||!password) { notify('All fields required','error'); return; }
+  const users=DB.get('users')||[];
+  if (users.find(u=>u.username===username)) { notify('Username already exists','error'); return; }
+  users.push({ id:`U${String(users.length+1).padStart(3,'0')}`, username, password, name, role, active:true, lastLogin:null });
+  DB.set('users',users);
+  addAudit('USER_ADD',`${username} - ${name}`,'',`Role:${role}`,'New user created');
+  notify(`User ${username} created!`);
+  closeModal('modal-user');
+  renderUsers();
+}
+
+function toggleUser(id) {
+  const users=DB.get('users')||[];
+  const idx=users.findIndex(u=>u.id===id);
+  if (idx>=0) { users[idx].active=!users[idx].active; DB.set('users',users); notify(`User ${users[idx].active?'enabled':'disabled'}`); renderUsers(); }
+}
+
+// ─── BACKUP ───────────────────────────────────
+function doBackup() {
+  const backups = DB.get('backups')||[];
+  const data = {};
+  DB.keys().filter(k=>k!=='backups').forEach(k=>{ data[k]=DB.get(k); });
+  const id=`BK-${Date.now()}`;
+  const size=JSON.stringify(data).length;
+  backups.unshift({ id, ts:nowISO(), size, type:'Manual', data });
+  if (backups.length>20) backups.splice(20);
+  DB.set('backups',backups);
+  notify('Backup created successfully!');
+  renderBackup();
+}
+
+function doRestore() {
+  const sel=document.getElementById('restore-select').value;
+  if (!sel) { notify('Select a backup first','error'); return; }
+  if (!confirm('This will overwrite ALL current data. Continue?')) return;
+  const backups=DB.get('backups')||[];
+  const bk=backups.find(b=>b.id===sel);
+  if (!bk||!bk.data) { notify('Backup data not found','error'); return; }
+  Object.entries(bk.data).forEach(([k,v])=>DB.set(k,v));
+  notify('Data restored successfully!');
+  renderBackup();
+  renderDashboard();
+  showPage('dashboard',document.querySelector('.nav-item'));
+}
+
+function renderBackup() {
+  const backups=DB.get('backups')||[];
+  document.getElementById('backup-count').textContent=backups.length;
+  document.getElementById('last-backup-time').textContent=backups[0]?new Date(backups[0].ts).toLocaleString():'Never';
+  const totalSize=backups.reduce((s,b)=>s+(b.size||0),0);
+  document.getElementById('backup-size').textContent=totalSize>1024?`${(totalSize/1024).toFixed(1)} KB`:totalSize+' B';
+
+  const restoreSel=document.getElementById('restore-select');
+  restoreSel.innerHTML=`<option value="">-- Select Backup --</option>`+backups.map(b=>`<option value="${b.id}">${b.id} — ${new Date(b.ts).toLocaleString()} (${b.type})</option>`).join('');
+
+  document.getElementById('backup-table').innerHTML=backups.map(b=>`
+    <tr>
+      <td class="mono">${b.id}</td>
+      <td>${new Date(b.ts).toLocaleString()}</td>
+      <td>${b.size?`${(b.size/1024).toFixed(1)} KB`:'—'}</td>
+      <td><span class="badge badge-info">${b.type}</span></td>
+      <td><button class="btn btn-xs btn-secondary" onclick="downloadBackup('${b.id}')">⬇ Download</button></td>
+    </tr>
+  `).join('')||'<tr><td colspan="5"><div class="empty-state"><div class="ei">💾</div><p>No backups yet</p></div></td></tr>';
+}
+
+function downloadBackup(id) {
+  const backups=DB.get('backups')||[];
+  const bk=backups.find(b=>b.id===id);
+  if (!bk) return;
+  const blob=new Blob([JSON.stringify(bk.data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`lotus_backup_${id}.json`; a.click();
+  URL.revokeObjectURL(url);
+  notify('Backup downloaded!');
+}
+
+function saveSettings() {
+  const settings={
+    bizName:document.getElementById('s-biz-name').value,
+    address:document.getElementById('s-address').value,
+    phone:document.getElementById('s-phone').value,
+    email:document.getElementById('s-email').value,
+    currency:document.getElementById('s-currency').value,
+    taxRate:parseInt(document.getElementById('s-tax').value)||17,
+    lowStockThreshold:parseInt(document.getElementById('s-low-stock').value)||10,
+    criticalStockThreshold:parseInt(document.getElementById('s-critical-stock').value)||3
+  };
+  DB.set('settings',settings);
+  addAudit('SETTINGS_UPDATE','System Settings','','','Settings updated');
+  notify('Settings saved!');
+}
+
+// ─── CSV EXPORT ───────────────────────────────
+function downloadCSV(name, headers, rows) {
+  const csv=[headers.join(','), ...rows.map(r=>r.join(','))].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`lotus_${name}_${today()}.csv`; a.click();
+  URL.revokeObjectURL(url);
+  notify(`${name} exported to CSV!`);
+}
+
+// ─── AUTO BACKUP ──────────────────────────────
+function autoBackup() {
+  const backups=DB.get('backups')||[];
+  const data={};
+  DB.keys().filter(k=>k!=='backups').forEach(k=>{ data[k]=DB.get(k); });
+  const id=`BK-AUTO-${Date.now()}`;
+  const size=JSON.stringify(data).length;
+  backups.unshift({ id, ts:nowISO(), size, type:'Auto', data });
+  if (backups.length>20) backups.splice(20);
+  DB.set('backups',backups);
+}
+
+// ─── INIT ─────────────────────────────────────
+function initApp() {
+  renderDashboard();
+  updateLowStockCount();
+
+  // Update datetime
+  const dashTime=document.getElementById('dash-datetime');
+  setInterval(()=>{ if(dashTime) dashTime.textContent=new Date().toLocaleDateString('en-PK',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' • '+new Date().toLocaleTimeString(); },1000);
+
+  // Auto backup every 15 minutes
+  setInterval(autoBackup, 15 * 60 * 1000);
+}
+
+// ─── BOOTSTRAP ────────────────────────────────
+document.addEventListener('DOMContentLoaded', ()=>{
+  initDB();
+  // Handle Enter on login
+  document.getElementById('login-pass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+  document.getElementById('login-user').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('login-pass').focus(); });
+});
+</script>
+</body>
+</html>
